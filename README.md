@@ -4,10 +4,10 @@
 ![Made for Linux](https://img.shields.io/badge/Made_for-Linux-FCC624?style=for-the-badge)
 ![Terminal Based](https://img.shields.io/badge/Terminal-Based-4EAA25?style=for-the-badge)
 
-A streamlined note-taking and todo management **extension for ButterBash**.
-Following the "inbox first, organize later" philosophy with smart fzf-enhanced project management.
+A streamlined note-taking and todo management tool with smart fzf-enhanced project management.
+Following the "inbox first, organize later" philosophy for maximum productivity.
 
-> **Requires [ButterBash](https://codeberg.org/justaguylinux/butterbash)** - Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
+> **Universal Shell Support** - Works with bash, zsh, fish, or any shell. Integrates beautifully with [ButterBash](https://codeberg.org/justaguylinux/butterbash) when available. Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
 
 ## 📜 Philosophy
 
@@ -40,44 +40,48 @@ ButterNotes embraces the **inbox workflow**:
 
 ### Quick Install (Recommended)
 
-ButterNotes requires [ButterBash](https://codeberg.org/justaguylinux/butterbash), but the installer will automatically install it for you:
+ButterNotes works with any shell and offers intelligent integration options:
 
 ```bash
-# Clone and install - installer handles ButterBash dependency automatically
+# Clone and install
 git clone https://codeberg.org/justaguylinux/butternotes.git
 cd butternotes && ./install.sh
-# If ButterBash isn't found, installer offers to install it first
+
+# The installer will:
+# 1. Install butter executable to ~/.local/bin/
+# 2. Auto-detect your shell (bash/zsh/fish) and offer integration options
+# 3. Optionally install ButterBash if you want the full modular shell experience
 ```
 
-### Manual Prerequisites (Advanced)
+### Shell Integration Options
 
-If you prefer to install ButterBash manually first:
+The installer auto-detects your shell and offers integration:
 
 ```bash
-# 1. Install ButterBash first
-git clone https://codeberg.org/justaguylinux/butterbash.git
-cd butterbash && ./install.sh
-
-# 2. Then install ButterNotes extension
-git clone https://codeberg.org/justaguylinux/butternotes.git
-cd butternotes && ./install.sh
+📁 Where should the aliases be added?
+  1) ~/.bashrc (bash users)
+  2) ~/.zshrc (zsh users)
+  3) ButterBash (~/.config/bash/aliases.bash)
+  4) Create separate file for manual sourcing
+  5) Skip aliases
 ```
 
 ### Quick Install (ButterScripts)
 
-The easiest way is through [ButterScripts](https://codeberg.org/justaguylinux/butterscripts) which installs both:
+The easiest way is through [ButterScripts](https://codeberg.org/justaguylinux/butterscripts):
 
 ```bash
 git clone https://codeberg.org/justaguylinux/butterscripts.git
 cd butterscripts/setup && ./optional_tools.sh
-# Select: ButterBash + ButterNotes
+# Select option 2: ButterNotes
 ```
 
-The ButterNotes installer will:
-- Verify ButterBash is installed
-- Configure your notes storage location (mobile-sync friendly)
-- Set up shell integration that works with ButterBash
-- Check for optional dependencies (fzf recommended)
+**What the installer does:**
+- Installs `butter` executable to `~/.local/bin/`
+- Creates config at `~/.config/butternotes/butter.conf`
+- Auto-detects your shell and offers integration options
+- Sets up mobile-sync friendly notes directory
+- Checks for optional dependencies (fzf recommended for project management)
 
 ### Dependencies
 

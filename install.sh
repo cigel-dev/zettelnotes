@@ -183,54 +183,134 @@ EOF
 
 echo "✅ Configuration saved to $CONFIG_FILE"
 
-# Install ButterNotes functions to ButterBash
+# Add ButterNotes to PATH
 echo
-echo "📦 Installing ButterNotes functions to ButterBash..."
+echo "📦 Installing ButterNotes executable..."
 
-# Copy functions file to ButterBash functions directory
-BUTTERBASH_FUNCTIONS="$HOME/.config/bash/functions"
-BUTTERNOTES_FUNCTIONS_FILE="$BUTTERBASH_FUNCTIONS/butternotes.bash"
+# Create symlink in local bin directory
+mkdir -p "$HOME/.local/bin"
+BUTTER_EXECUTABLE="$HOME/.local/bin/butter"
 
-if [ -f "$BUTTERNOTES_DIR/bash/functions/butternotes.bash" ]; then
-    # Check if ButterNotes functions are already installed
-    if [ ! -f "$BUTTERNOTES_FUNCTIONS_FILE" ]; then
-        cp "$BUTTERNOTES_DIR/bash/functions/butternotes.bash" "$BUTTERNOTES_FUNCTIONS_FILE"
-        echo "✅ Functions installed to ~/.config/bash/functions/butternotes.bash"
-    else
-        echo "⚠️  ButterNotes functions already installed"
-        if ask_yes_no "Overwrite existing functions?"; then
-            cp "$BUTTERNOTES_DIR/bash/functions/butternotes.bash" "$BUTTERNOTES_FUNCTIONS_FILE"
-            echo "✅ Functions updated"
+if [ -f "$BUTTERNOTES_DIR/bin/butter" ]; then
+    if [ -f "$BUTTER_EXECUTABLE" ]; then
+        echo "⚠️  ButterNotes executable already exists"
+        if ask_yes_no "Replace existing executable?"; then
+            cp "$BUTTERNOTES_DIR/bin/butter" "$BUTTER_EXECUTABLE"
+            chmod +x "$BUTTER_EXECUTABLE"
+            echo "✅ Executable updated"
         fi
+    else
+        cp "$BUTTERNOTES_DIR/bin/butter" "$BUTTER_EXECUTABLE"
+        chmod +x "$BUTTER_EXECUTABLE"
+        echo "✅ Executable installed to ~/.local/bin/butter"
     fi
 else
-    echo "❌ Functions file not found in ButterNotes directory"
+    echo "❌ Butter executable not found in ButterNotes directory"
     exit 1
 fi
 
 # Ask about aliases
 echo
 echo "🔗 Add ButterNotes aliases?"
-echo "This will add convenient shortcuts like 'n' for note, 't' for todo."
+echo "This will add convenient shortcuts like 'b' for butter, 'bc' for butter clip."
 echo
 if ask_yes_no "Add aliases?"; then
-    # Copy aliases file to ButterBash directory
-    BUTTERNOTES_ALIASES_FILE="$HOME/.config/bash/butternotes-aliases.bash"
+    # Create aliases content
+    ALIASES_CONTENT='# ButterNotes aliases
+# Provides convenient shortcuts for note-taking and todo management
 
-    if [ -f "$BUTTERNOTES_DIR/bash/butternotes-aliases.bash" ]; then
-        # Check if ButterNotes aliases are already installed
-        if [ ! -f "$BUTTERNOTES_ALIASES_FILE" ]; then
-            cp "$BUTTERNOTES_DIR/bash/butternotes-aliases.bash" "$BUTTERNOTES_ALIASES_FILE"
-            echo "✅ Aliases installed to ~/.config/bash/butternotes-aliases.bash"
-        else
-            echo "⚠️  ButterNotes aliases already installed"
-            if ask_yes_no "Overwrite existing aliases?"; then
-                cp "$BUTTERNOTES_DIR/bash/butternotes-aliases.bash" "$BUTTERNOTES_ALIASES_FILE"
-                echo "✅ Aliases updated"
+# Main aliases
+alias b="butter"                   # Interactive ButterNotes
+alias bc="butter clip"             # Save clipboard as note
+alias bt="butter todo"             # Add todo
+alias bp="butter project"          # Project manager
+alias bn="butter"                  # ButterNotes shorthand
+alias butternotes="butter"         # Full name alias
+
+# Quick shortcuts
+alias n="butter add"               # Quick note
+alias t="butter todo"              # Quick todo
+alias p="butter project"           # Quick project'
+
+    echo
+    echo "📁 Where should the aliases be added?"
+    echo "  1) ~/.bashrc (bash users)"
+    echo "  2) ~/.zshrc (zsh users)"
+    echo "  3) ButterBash (~/.config/bash/aliases.bash)"
+    echo "  4) Create separate file for manual sourcing"
+    echo "  5) Skip aliases"
+    echo
+    read -p "Choose [1-5] (default: detect shell): " alias_choice
+
+    case "${alias_choice:-auto}" in
+        1|bashrc)
+            TARGET_FILE="$HOME/.bashrc"
+            ;;
+        2|zshrc)
+            TARGET_FILE="$HOME/.zshrc"
+            ;;
+        3|butterbash)
+            if [ -f "$HOME/.config/bash/aliases.bash" ]; then
+                TARGET_FILE="$HOME/.config/bash/aliases.bash"
+            else
+                echo "❌ ButterBash not found. Choose another option."
+                exit 1
             fi
+            ;;
+        4|manual)
+            ALIASES_FILE="$HOME/.config/butternotes/aliases.bash"
+            echo "$ALIASES_CONTENT" > "$ALIASES_FILE"
+            echo "✅ Aliases created at $ALIASES_FILE"
+            echo "📝 Add this line to your shell config:"
+            echo "   source $ALIASES_FILE"
+            TARGET_FILE=""
+            ;;
+        5|skip)
+            echo "⏭️  Skipped aliases installation"
+            TARGET_FILE=""
+            ;;
+        auto|"")
+            # Auto-detect current shell and existing files
+            if [ -n "$ZSH_VERSION" ] && [ -f "$HOME/.zshrc" ]; then
+                TARGET_FILE="$HOME/.zshrc"
+                echo "🔍 Detected zsh, using ~/.zshrc"
+            elif [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
+                TARGET_FILE="$HOME/.bashrc"
+                echo "🔍 Detected bash, using ~/.bashrc"
+            elif [ -f "$HOME/.config/bash/aliases.bash" ]; then
+                TARGET_FILE="$HOME/.config/bash/aliases.bash"
+                echo "🔍 Detected ButterBash, using ~/.config/bash/aliases.bash"
+            elif [ -f "$HOME/.bashrc" ]; then
+                TARGET_FILE="$HOME/.bashrc"
+                echo "🔍 Using ~/.bashrc"
+            elif [ -f "$HOME/.zshrc" ]; then
+                TARGET_FILE="$HOME/.zshrc"
+                echo "🔍 Using ~/.zshrc"
+            else
+                ALIASES_FILE="$HOME/.config/butternotes/aliases.bash"
+                echo "$ALIASES_CONTENT" > "$ALIASES_FILE"
+                echo "✅ Aliases created at $ALIASES_FILE"
+                echo "📝 Add this line to your shell config:"
+                echo "   source $ALIASES_FILE"
+                TARGET_FILE=""
+            fi
+            ;;
+        *)
+            echo "❌ Invalid choice"
+            exit 1
+            ;;
+    esac
+
+    if [ -n "$TARGET_FILE" ]; then
+        # Check if aliases are already present
+        if grep -q "ButterNotes aliases" "$TARGET_FILE" 2>/dev/null; then
+            echo "✅ ButterNotes aliases already present in $TARGET_FILE"
+        else
+            echo "" >> "$TARGET_FILE"
+            echo "$ALIASES_CONTENT" >> "$TARGET_FILE"
+            echo "✅ Aliases added to $TARGET_FILE"
+            echo "🔄 Reload your shell or run: source $TARGET_FILE"
         fi
-    else
-        echo "❌ Aliases file not found in ButterNotes directory"
     fi
 else
     echo "⏭️  Skipped aliases installation"
