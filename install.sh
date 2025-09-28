@@ -178,65 +178,118 @@ alias tl="butter todos"            # List todos
 alias p="butter project"           # Quick project (not interactive)
 alias pl="butter projects"         # List projects'
 
+    # Create ButterNotes alias file
+    ALIASES_FILE="$HOME/.config/butternotes/aliases.bash"
+    echo "$ALIASES_CONTENT" > "$ALIASES_FILE"
+    echo "✅ ButterNotes aliases created at $ALIASES_FILE"
+
     echo
-    echo "📁 Where should the aliases be added?"
+    echo "📁 Where should the aliases be sourced?"
     echo "  1) ~/.bashrc (bash users)"
     echo "  2) ~/.zshrc (zsh users)"
-    echo "  3) ButterBash (~/.config/bash/aliases.bash)"
-    echo "  4) Create separate file for manual sourcing"
-    echo "  5) Skip aliases"
+    echo "  3) ~/.config/fish/config.fish (fish users)"
+    echo "  4) ButterBash (~/.config/bash/aliases.bash)"
+    echo "  5) Skip auto-sourcing (manual setup)"
     echo
     read -p "Choose [1-5] (default: detect shell): " alias_choice
 
     case "${alias_choice:-auto}" in
         1|bashrc)
             TARGET_FILE="$HOME/.bashrc"
+            SOURCE_LINE="source $ALIASES_FILE"
             ;;
         2|zshrc)
             TARGET_FILE="$HOME/.zshrc"
+            SOURCE_LINE="source $ALIASES_FILE"
             ;;
-        3|butterbash)
-            if [ -f "$HOME/.config/bash/aliases.bash" ]; then
-                TARGET_FILE="$HOME/.config/bash/aliases.bash"
-            else
-                echo "❌ ButterBash not found. Choose another option."
-                exit 1
-            fi
+        3|fish)
+            # Fish uses different syntax, create separate fish alias file
+            FISH_ALIASES_FILE="$HOME/.config/butternotes/aliases.fish"
+            FISH_ALIASES_CONTENT='# ButterNotes aliases for fish shell
+# Provides convenient shortcuts for note-taking and todo management
+
+# Main aliases
+alias b="butter"                   # Interactive ButterNotes
+alias bc="butter clip"             # Save clipboard as note
+alias bt="butter todo"             # Add todo
+alias bp="butter project"          # Project manager
+alias bn="butter"                  # ButterNotes shorthand
+alias butternotes="butter"         # Full name alias
+
+# Quick shortcuts
+alias n="butter add"               # Quick note (not interactive)
+alias nl="butter list"             # List notes
+alias t="butter todo"              # Quick todo (not interactive)
+alias tl="butter todos"            # List todos
+alias p="butter project"           # Quick project (not interactive)
+alias pl="butter projects"         # List projects'
+
+            echo "$FISH_ALIASES_CONTENT" > "$FISH_ALIASES_FILE"
+            TARGET_FILE="$HOME/.config/fish/config.fish"
+            SOURCE_LINE="source $FISH_ALIASES_FILE"
+            echo "✅ Fish aliases created at $FISH_ALIASES_FILE"
             ;;
-        4|manual)
-            ALIASES_FILE="$HOME/.config/butternotes/aliases.bash"
-            echo "$ALIASES_CONTENT" > "$ALIASES_FILE"
-            echo "✅ Aliases created at $ALIASES_FILE"
-            echo "📝 Add this line to your shell config:"
-            echo "   source $ALIASES_FILE"
-            TARGET_FILE=""
+        4|butterbash)
+            TARGET_FILE="$HOME/.config/bash/aliases.bash"
+            SOURCE_LINE="source $ALIASES_FILE"
             ;;
         5|skip)
-            echo "⏭️  Skipped aliases installation"
+            echo "⏭️  Skipped auto-sourcing"
+            echo "📝 To enable aliases, add this line to your shell config:"
+            echo "   source $ALIASES_FILE"
             TARGET_FILE=""
             ;;
         auto|"")
             # Auto-detect current shell and existing files
             if [ -n "$ZSH_VERSION" ] && [ -f "$HOME/.zshrc" ]; then
                 TARGET_FILE="$HOME/.zshrc"
+                SOURCE_LINE="source $ALIASES_FILE"
                 echo "🔍 Detected zsh, using ~/.zshrc"
             elif [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
                 TARGET_FILE="$HOME/.bashrc"
+                SOURCE_LINE="source $ALIASES_FILE"
                 echo "🔍 Detected bash, using ~/.bashrc"
+            elif [ "$(basename "$SHELL")" = "fish" ] && [ -f "$HOME/.config/fish/config.fish" ]; then
+                # Fish uses different syntax, create separate fish alias file
+                FISH_ALIASES_FILE="$HOME/.config/butternotes/aliases.fish"
+                FISH_ALIASES_CONTENT='# ButterNotes aliases for fish shell
+# Provides convenient shortcuts for note-taking and todo management
+
+# Main aliases
+alias b="butter"                   # Interactive ButterNotes
+alias bc="butter clip"             # Save clipboard as note
+alias bt="butter todo"             # Add todo
+alias bp="butter project"          # Project manager
+alias bn="butter"                  # ButterNotes shorthand
+alias butternotes="butter"         # Full name alias
+
+# Quick shortcuts
+alias n="butter add"               # Quick note (not interactive)
+alias nl="butter list"             # List notes
+alias t="butter todo"              # Quick todo (not interactive)
+alias tl="butter todos"            # List todos
+alias p="butter project"           # Quick project (not interactive)
+alias pl="butter projects"         # List projects'
+
+                echo "$FISH_ALIASES_CONTENT" > "$FISH_ALIASES_FILE"
+                TARGET_FILE="$HOME/.config/fish/config.fish"
+                SOURCE_LINE="source $FISH_ALIASES_FILE"
+                echo "🔍 Detected fish, using ~/.config/fish/config.fish"
+                echo "✅ Fish aliases created at $FISH_ALIASES_FILE"
             elif [ -f "$HOME/.config/bash/aliases.bash" ]; then
                 TARGET_FILE="$HOME/.config/bash/aliases.bash"
+                SOURCE_LINE="source $ALIASES_FILE"
                 echo "🔍 Detected ButterBash, using ~/.config/bash/aliases.bash"
             elif [ -f "$HOME/.bashrc" ]; then
                 TARGET_FILE="$HOME/.bashrc"
+                SOURCE_LINE="source $ALIASES_FILE"
                 echo "🔍 Using ~/.bashrc"
             elif [ -f "$HOME/.zshrc" ]; then
                 TARGET_FILE="$HOME/.zshrc"
+                SOURCE_LINE="source $ALIASES_FILE"
                 echo "🔍 Using ~/.zshrc"
             else
-                ALIASES_FILE="$HOME/.config/butternotes/aliases.bash"
-                echo "$ALIASES_CONTENT" > "$ALIASES_FILE"
-                echo "✅ Aliases created at $ALIASES_FILE"
-                echo "📝 Add this line to your shell config:"
+                echo "📝 No shell config detected. Add this line to your shell config:"
                 echo "   source $ALIASES_FILE"
                 TARGET_FILE=""
             fi
@@ -248,13 +301,14 @@ alias pl="butter projects"         # List projects'
     esac
 
     if [ -n "$TARGET_FILE" ]; then
-        # Check if aliases are already present
-        if grep -q "ButterNotes aliases" "$TARGET_FILE" 2>/dev/null; then
-            echo "✅ ButterNotes aliases already present in $TARGET_FILE"
+        # Check if source line is already present
+        if grep -q "source.*butternotes/aliases.bash" "$TARGET_FILE" 2>/dev/null; then
+            echo "✅ ButterNotes aliases already sourced in $TARGET_FILE"
         else
             echo "" >> "$TARGET_FILE"
-            echo "$ALIASES_CONTENT" >> "$TARGET_FILE"
-            echo "✅ Aliases added to $TARGET_FILE"
+            echo "# ButterNotes aliases" >> "$TARGET_FILE"
+            echo "$SOURCE_LINE" >> "$TARGET_FILE"
+            echo "✅ ButterNotes sourcing added to $TARGET_FILE"
             echo "🔄 Reload your shell or run: source $TARGET_FILE"
         fi
     fi
