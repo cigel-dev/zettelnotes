@@ -1,18 +1,5 @@
 # 🧈 ButterNotes
 
-> **🚨 REPOSITORY MIGRATION NOTICE**
->
-> This repository has moved to **[Codeberg](https://codeberg.org/justaguylinux/butternotes)**
->
-> - **Primary repository**: https://codeberg.org/justaguylinux/butternotes
-> - **This GitHub repository**: Mirror only (read-only)
-> - **Migration deadline**: December 15, 2025 - GitHub mirror will be archived
->
-> Please update your bookmarks and git remotes:
-> ```bash
-> git remote set-url origin https://codeberg.org/justaguylinux/butternotes.git
-> ```
-
 ![Made for Debian](https://img.shields.io/badge/Made_for-Debian-A81D33?style=for-the-badge)
 ![Made for Linux](https://img.shields.io/badge/Made_for-Linux-FCC624?style=for-the-badge)
 ![Terminal Based](https://img.shields.io/badge/Terminal-Based-4EAA25?style=for-the-badge)
