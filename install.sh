@@ -228,9 +228,9 @@ alias bn="butter"                  # ButterNotes shorthand
 alias butternotes="butter"         # Full name alias
 
 # Quick shortcuts
-alias n="butter add"               # Quick note
-alias t="butter todo"              # Quick todo
-alias p="butter project"           # Quick project'
+alias n="butter add"               # Quick note (not interactive)
+alias t="butter todo"              # Quick todo (not interactive)
+alias p="butter project"           # Quick project (not interactive)'
 
     echo
     echo "📁 Where should the aliases be added?"
