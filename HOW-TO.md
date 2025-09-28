@@ -314,16 +314,22 @@ If you installed aliases, these shortcuts are available:
 | `bn` | `butter` | ButterNotes shorthand |
 | `butternotes` | `butter` | Full name |
 | `n` | `butter add` | Quick note |
+| `nl` | `butter list` | List notes |
 | `t` | `butter todo` | Quick todo |
+| `tl` | `butter todos` | List todos |
 | `p` | `butter project` | Quick project |
+| `pl` | `butter projects` | List projects |
 
 ### Usage Examples
 
 ```bash
 b                              # Interactive mode
 n "Quick thought"              # Add note
+nl                            # List notes
 t "Remember to call mom"       # Add todo
+tl                            # List todos
 p work "Review pull requests"  # Add to work project
+pl                            # List projects
 bc                            # Save clipboard
 ```
 

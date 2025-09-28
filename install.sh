@@ -24,66 +24,9 @@ ask_yes_no() {
 echo "🧈 Installing ButterNotes..."
 echo
 
-# Check for ButterBash prerequisite
-echo "Checking for ButterBash..."
-if [ ! -d "$HOME/.config/bash" ] || [ ! -f "$HOME/.config/bash/aliases.bash" ]; then
-    echo "❌ ButterBash not found!"
-    echo ""
-    echo "ButterNotes requires ButterBash to be installed first."
-    echo ""
-
-    if ask_yes_no "Would you like to install ButterBash automatically?"; then
-        echo ""
-        echo "🔄 Installing ButterBash first..."
-
-        # Create temporary directory for ButterBash
-        BUTTERBASH_TEMP_DIR="/tmp/butterbash-install-$(date +%s)"
-
-        # Clone and install ButterBash
-        echo "📥 Downloading ButterBash..."
-        if git clone --quiet https://codeberg.org/justaguylinux/butterbash.git "$BUTTERBASH_TEMP_DIR" 2>/dev/null; then
-            echo "🚀 Installing ButterBash..."
-            cd "$BUTTERBASH_TEMP_DIR"
-
-            if ./install.sh; then
-                echo "✅ ButterBash installed successfully!"
-                echo ""
-
-                # Clean up
-                cd "$BUTTERNOTES_DIR"
-                rm -rf "$BUTTERBASH_TEMP_DIR"
-
-                # Verify installation
-                if [ -d "$HOME/.config/bash" ] && [ -f "$HOME/.config/bash/aliases.bash" ]; then
-                    echo "✅ ButterBash installation verified"
-                else
-                    echo "❌ ButterBash installation failed verification"
-                    exit 1
-                fi
-            else
-                echo "❌ ButterBash installation failed"
-                cd "$BUTTERNOTES_DIR"
-                rm -rf "$BUTTERBASH_TEMP_DIR"
-                exit 1
-            fi
-        else
-            echo "❌ Failed to download ButterBash"
-            echo "Please install manually from: https://codeberg.org/justaguylinux/butterbash"
-            rm -rf "$BUTTERBASH_TEMP_DIR"
-            exit 1
-        fi
-    else
-        echo ""
-        echo "Manual installation required:"
-        echo "  git clone https://codeberg.org/justaguylinux/butterbash.git"
-        echo "  cd butterbash && ./install.sh"
-        echo ""
-        echo "Then run this ButterNotes installer again."
-        exit 1
-    fi
-else
-    echo "✅ ButterBash found at ~/.config/bash/"
-fi
+# ButterNotes is a universal tool that works with any shell
+echo "🧈 ButterNotes works with any shell (bash, zsh, fish)"
+echo "   Optional: ButterBash provides enhanced shell experience"
 echo
 
 # Check dependencies
@@ -229,8 +172,11 @@ alias butternotes="butter"         # Full name alias
 
 # Quick shortcuts
 alias n="butter add"               # Quick note (not interactive)
+alias nl="butter list"             # List notes
 alias t="butter todo"              # Quick todo (not interactive)
-alias p="butter project"           # Quick project (not interactive)'
+alias tl="butter todos"            # List todos
+alias p="butter project"           # Quick project (not interactive)
+alias pl="butter projects"         # List projects'
 
     echo
     echo "📁 Where should the aliases be added?"
