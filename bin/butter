@@ -3,7 +3,7 @@
 # Butter - Simplified note and todo management (no rofi)
 # Terminal-only version with clean sub-prompts
 
-BUTTER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Self-contained script - no dependencies on installation directory
 
 # Note taking function with clipboard support
 note() {

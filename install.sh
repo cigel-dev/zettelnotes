@@ -277,4 +277,4 @@ fi
 echo
 echo "Notes location: $NOTES_DIR"
 echo "Config file: $CONFIG_FILE"
-echo "Functions: ~/.config/bash/functions/butternotes.bash"
+echo "Executable: ~/.local/bin/butter"
