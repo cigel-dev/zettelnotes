@@ -398,10 +398,8 @@ select_project() {
     
     local projects_dir="${BUTTER_NOTES_DIR:-$HOME/Documents/ButterNotes}/projects"
     
-    if [ ! -d "$projects_dir" ] || [ -z "$(ls -A "$projects_dir" 2>/dev/null)" ]; then
-        echo "No projects found. Create one with: butter project <name> \"your note\"" >&2
-        return 1
-    fi
+    # Create projects directory if it doesn't exist
+    mkdir -p "$projects_dir"
     
     if command -v fzf >/dev/null 2>&1; then
         # Combine projects with management actions
