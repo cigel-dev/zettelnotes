@@ -4,10 +4,10 @@
 ![Made for Linux](https://img.shields.io/badge/Made_for-Linux-FCC624?style=for-the-badge)
 ![Terminal Based](https://img.shields.io/badge/Terminal-Based-4EAA25?style=for-the-badge)
 
-A streamlined note-taking and todo management system for the terminal.  
+A streamlined note-taking and todo management **extension for ButterBash**.
 Following the "inbox first, organize later" philosophy with smart fzf-enhanced project management.
 
-> Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
+> **Requires [ButterBash](https://codeberg.org/justaguylinux/butterbash)** - Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
 
 ## 📜 Philosophy
 
@@ -38,17 +38,45 @@ ButterNotes embraces the **inbox workflow**:
 
 ## 🚀 Installation
 
-### Quick Install
+### Quick Install (Recommended)
+
+ButterNotes requires [ButterBash](https://codeberg.org/justaguylinux/butterbash), but the installer will automatically install it for you:
+
 ```bash
+# Clone and install - installer handles ButterBash dependency automatically
 git clone https://codeberg.org/justaguylinux/butternotes.git
-cd butternotes
-chmod +x install.sh
-./install.sh
+cd butternotes && ./install.sh
+# If ButterBash isn't found, installer offers to install it first
 ```
 
-The installer will:
+### Manual Prerequisites (Advanced)
+
+If you prefer to install ButterBash manually first:
+
+```bash
+# 1. Install ButterBash first
+git clone https://codeberg.org/justaguylinux/butterbash.git
+cd butterbash && ./install.sh
+
+# 2. Then install ButterNotes extension
+git clone https://codeberg.org/justaguylinux/butternotes.git
+cd butternotes && ./install.sh
+```
+
+### Quick Install (ButterScripts)
+
+The easiest way is through [ButterScripts](https://codeberg.org/justaguylinux/butterscripts) which installs both:
+
+```bash
+git clone https://codeberg.org/justaguylinux/butterscripts.git
+cd butterscripts/setup && ./optional_tools.sh
+# Select: ButterBash + ButterNotes
+```
+
+The ButterNotes installer will:
+- Verify ButterBash is installed
 - Configure your notes storage location (mobile-sync friendly)
-- Set up shell integration (aliases + PATH)  
+- Set up shell integration that works with ButterBash
 - Check for optional dependencies (fzf recommended)
 
 ### Dependencies

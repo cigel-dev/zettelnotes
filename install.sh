@@ -6,7 +6,84 @@ set -e
 
 BUTTER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "🧈 Installing Butter..."
+# Function to ask yes/no questions
+ask_yes_no() {
+    local prompt="$1"
+    local response
+
+    while true; do
+        read -p "$prompt [y/n]: " response
+        case "${response,,}" in
+            y|yes) return 0 ;;
+            n|no) return 1 ;;
+            *) echo "Please answer yes or no." ;;
+        esac
+    done
+}
+
+echo "🧈 Installing ButterNotes..."
+echo
+
+# Check for ButterBash prerequisite
+echo "Checking for ButterBash..."
+if [ ! -d "$HOME/.config/bash" ] || [ ! -f "$HOME/.config/bash/aliases.bash" ]; then
+    echo "❌ ButterBash not found!"
+    echo ""
+    echo "ButterNotes requires ButterBash to be installed first."
+    echo ""
+
+    if ask_yes_no "Would you like to install ButterBash automatically?"; then
+        echo ""
+        echo "🔄 Installing ButterBash first..."
+
+        # Create temporary directory for ButterBash
+        BUTTERBASH_TEMP_DIR="/tmp/butterbash-install-$(date +%s)"
+
+        # Clone and install ButterBash
+        echo "📥 Downloading ButterBash..."
+        if git clone --quiet https://codeberg.org/justaguylinux/butterbash.git "$BUTTERBASH_TEMP_DIR" 2>/dev/null; then
+            echo "🚀 Installing ButterBash..."
+            cd "$BUTTERBASH_TEMP_DIR"
+
+            if ./install.sh; then
+                echo "✅ ButterBash installed successfully!"
+                echo ""
+
+                # Clean up
+                cd "$BUTTER_DIR"
+                rm -rf "$BUTTERBASH_TEMP_DIR"
+
+                # Verify installation
+                if [ -d "$HOME/.config/bash" ] && [ -f "$HOME/.config/bash/aliases.bash" ]; then
+                    echo "✅ ButterBash installation verified"
+                else
+                    echo "❌ ButterBash installation failed verification"
+                    exit 1
+                fi
+            else
+                echo "❌ ButterBash installation failed"
+                cd "$BUTTER_DIR"
+                rm -rf "$BUTTERBASH_TEMP_DIR"
+                exit 1
+            fi
+        else
+            echo "❌ Failed to download ButterBash"
+            echo "Please install manually from: https://codeberg.org/justaguylinux/butterbash"
+            rm -rf "$BUTTERBASH_TEMP_DIR"
+            exit 1
+        fi
+    else
+        echo ""
+        echo "Manual installation required:"
+        echo "  git clone https://codeberg.org/justaguylinux/butterbash.git"
+        echo "  cd butterbash && ./install.sh"
+        echo ""
+        echo "Then run this ButterNotes installer again."
+        exit 1
+    fi
+else
+    echo "✅ ButterBash found at ~/.config/bash/"
+fi
 echo
 
 # Make scripts executable
@@ -107,24 +184,16 @@ EOF
 
 echo "✅ Configuration saved to $CONFIG_FILE"
 
-# Ask about shell integration
+# Add to ButterBash configuration
 echo
-echo "🐚 Add Butter to your shell?"
-echo "This will add aliases and PATH to your shell config."
+echo "🐚 Add ButterNotes to ButterBash?"
+echo "This will add aliases and PATH to your ButterBash configuration."
 echo
-read -p "Add to shell? [Y/n]: " add_shell
+read -p "Integrate with ButterBash? [Y/n]: " add_shell
 
 if [[ "${add_shell,,}" != "n" ]]; then
-    # Detect shell config file
-    if [ -f "$HOME/.config/bash/aliases" ]; then
-        SHELL_CONFIG="$HOME/.config/bash/aliases"
-    elif [ -f "$HOME/.bashrc" ]; then
-        SHELL_CONFIG="$HOME/.bashrc"
-    elif [ -f "$HOME/.zshrc" ]; then
-        SHELL_CONFIG="$HOME/.zshrc"
-    else
-        SHELL_CONFIG="$HOME/.bashrc"
-    fi
+    # Use ButterBash aliases file
+    SHELL_CONFIG="$HOME/.config/bash/aliases.bash"
     
     # Check if already added
     if grep -q "# Butter - Note and todo management" "$SHELL_CONFIG" 2>/dev/null; then
