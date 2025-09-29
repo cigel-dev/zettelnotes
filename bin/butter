@@ -461,12 +461,12 @@ select_project() {
 
 # Template selection and application functions
 select_template() {
-    echo "Choose project template:"
-    echo "  1) Blank (default)"
-    echo "  2) Daily log"
-    echo "  3) Simple list"
-    echo
-    read -p "Template [1-3]: " template_choice
+    echo "Choose project template:" >&2
+    echo "  1) Blank (default)" >&2
+    echo "  2) Daily log" >&2
+    echo "  3) Simple list" >&2
+    echo >&2
+    read -p "Template [1-3]: " template_choice </dev/tty
 
     case "${template_choice:-1}" in
         1|blank|"") echo "blank" ;;
@@ -495,11 +495,11 @@ apply_template() {
 }
 
 create_new_project() {
-    read -p "New project name: " new_name
+    echo
+    template=$(select_template)
+    echo
+    read -p "New project name: " new_name </dev/tty
     if [ -n "$new_name" ]; then
-        echo
-        template=$(select_template)
-
         # Source config to get BUTTER_NOTES_DIR
         [ -f ~/.config/butternotes/butter.conf ] && source ~/.config/butternotes/butter.conf
         local projects_dir="${BUTTER_NOTES_DIR:-$HOME/Documents/ButterNotes}/projects"
