@@ -459,6 +459,61 @@ select_project() {
     fi
 }
 
+# Template selection and application functions
+select_template() {
+    echo "Choose project template:"
+    echo "  1) Blank (default)"
+    echo "  2) Daily log"
+    echo "  3) Simple list"
+    echo
+    read -p "Template [1-3]: " template_choice
+
+    case "${template_choice:-1}" in
+        1|blank|"") echo "blank" ;;
+        2|daily|log) echo "daily-log" ;;
+        3|list|simple) echo "simple-list" ;;
+        *) echo "blank" ;;
+    esac
+}
+
+apply_template() {
+    local project_file="$1"
+    local project_name="$2"
+    local template="$3"
+
+    # Source config to get template directory
+    [ -f ~/.config/butternotes/butter.conf ] && source ~/.config/butternotes/butter.conf
+    local template_file="$HOME/.config/butternotes/templates/${template}.md"
+
+    if [ -f "$template_file" ]; then
+        # Apply template with substitutions
+        sed "s/PROJECT_NAME/$project_name/g; s/DATE_PLACEHOLDER/$(date '+%Y-%m-%d')/g" "$template_file" > "$project_file"
+    else
+        # Fallback to simple blank template
+        echo "# $project_name" > "$project_file"
+    fi
+}
+
+create_new_project() {
+    read -p "New project name: " new_name
+    if [ -n "$new_name" ]; then
+        echo
+        template=$(select_template)
+
+        # Source config to get BUTTER_NOTES_DIR
+        [ -f ~/.config/butternotes/butter.conf ] && source ~/.config/butternotes/butter.conf
+        local projects_dir="${BUTTER_NOTES_DIR:-$HOME/Documents/ButterNotes}/projects"
+        local project_file="$projects_dir/${new_name}.md"
+
+        # Create projects directory if it doesn't exist
+        mkdir -p "$projects_dir"
+
+        # Apply template and open for editing
+        apply_template "$project_file" "$new_name" "$template"
+        echo "✅ Project '$new_name' created with $template template"
+        ${BUTTER_EDITOR:-${EDITOR:-nano}} "$project_file"
+    fi
+}
 
 # Show help
 show_help() {
@@ -478,7 +533,6 @@ Commands:
   project NAME edit Edit project file (shortcut: p NAME edit)  
   project           Project manager - select/create/delete (shortcut: p)
   projects          List all projects
-  search [TERM]     Search notes (interactive if no term given)
   list              List all notes
   edit              Open notes file in editor (legacy)
   help              Show this help
@@ -488,7 +542,6 @@ Quick Usage:
   butter todo "Fix bug"         # Add todo
   butter project python        # View python project notes
   butter project               # Project manager (fzf)
-  butter search                 # Interactive note search (fzf)
   butter clip                   # Save clipboard
   butter                        # Interactive mode
 
@@ -821,10 +874,7 @@ projects_prompt() {
                 if [ -n "$selection" ]; then
                     case "$selection" in
                         "📝 New project")
-                            read -p "New project name: " new_name
-                            if [ -n "$new_name" ]; then
-                                project_note "$new_name" "edit"
-                            fi
+                            create_new_project
                             ;;
                         "🗑️  Delete project")
                             # Source config to get BUTTER_NOTES_DIR
@@ -936,10 +986,7 @@ interactive_terminal() {
                     
                     case "$selection" in
                         "📝 New project")
-                            read -p "New project name: " new_name
-                            if [ -n "$new_name" ]; then
-                                project_note "$new_name" "edit"
-                            fi
+                            create_new_project
                             ;;
                         "🗑️  Delete project")
                             # Source config to get BUTTER_NOTES_DIR
@@ -1035,10 +1082,7 @@ main() {
                 if [ -n "$selection" ]; then
                     case "$selection" in
                         "📝 New project")
-                            read -p "New project name: " new_name
-                            if [ -n "$new_name" ]; then
-                                project_note "$new_name" "edit"
-                            fi
+                            create_new_project
                             ;;
                         "🗑️  Delete project")
                             # Source config to get BUTTER_NOTES_DIR

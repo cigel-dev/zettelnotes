@@ -7,7 +7,7 @@
 A streamlined note-taking and todo management tool with smart fzf-enhanced project management.
 Following the "inbox first, organize later" philosophy for maximum productivity.
 
-> **Universal Shell Support** - Works with bash, zsh, fish, or any shell. Integrates beautifully with [ButterBash](https://codeberg.org/justaguylinux/butterbash) when available. Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
+> **Universal Shell Support** - Works with bash, zsh, fish, or any shell. Originally designed for [ButterBash](https://codeberg.org/justaguylinux/butterbash) but now works independently. Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
 
 ## 📜 Philosophy
 
@@ -28,8 +28,8 @@ ButterNotes embraces the **inbox workflow**:
 - **🚀 Fast Capture**: Instant note and todo entry from anywhere
 - **📝 Inbox System**: Stream-of-consciousness notes with timestamps  
 - **✅ Smart Todos**: Persistent numbering, markdown checkboxes, easy toggling
-- **📁 Project Manager**: fzf-powered file management with preview
-- **🔍 Interactive Search**: fzf integration for browsing and searching
+- **📁 Project Manager**: fzf-powered file management with preview and templates
+- **🔍 Basic Search**: Simple text search within notes
 - **📱 Mobile Sync**: Standard markdown files work with any mobile app
 - **🎯 Terminal Native**: Clean sub-prompts, keyboard shortcuts, no GUI bloat
 - **⚡ Shell Integration**: Seamless aliases and PATH integration
@@ -81,7 +81,7 @@ cd butterscripts/setup && ./optional_tools.sh
 - Creates config at `~/.config/butternotes/butter.conf`
 - Auto-detects your shell and offers integration options
 - Sets up mobile-sync friendly notes directory
-- Checks for optional dependencies (fzf recommended for project management)
+- Checks for optional dependencies (fzf required for project management)
 
 ### Dependencies
 
@@ -89,8 +89,8 @@ cd butterscripts/setup && ./optional_tools.sh
 - `bash` - Core functionality
 - `xclip` or `wl-clipboard` - Clipboard integration
 
-**Recommended:**
-- `fzf` - Enhanced project management and search
+**Optional:**
+- `fzf` - Required for project management features (without fzf, only basic project commands work)
 
 ---
 
@@ -109,7 +109,7 @@ butter todos                   # List all todos
 
 ### Project Management
 ```bash
-# Launch fzf project manager
+# Launch project manager (requires fzf)
 butter project
 # ┌─ Project Manager ─────────────────────┐
 # │ 📝 New project                        │
@@ -130,12 +130,12 @@ $ b                           # Launch butter
 Commands:
   n    - Notes mode            (quick capture)
   t    - Todo mode             (task management)  
-  p    - Projects mode         (fzf manager)
+  p    - Projects mode         (requires fzf)
   l    - List notes
   c    - Clear screen
   q    - Quit
 
-butter> p                     # Opens fzf project manager
+butter> p                     # Opens project manager (requires fzf)
 butter> n                     # Enter notes sub-prompt
 butter/notes> a Hello world   # Add note
 butter/notes> ..              # Back to main
@@ -168,7 +168,7 @@ butter todo "Review pull request #123"
 
 ### 2. Project Organization
 
-When you're ready to organize, use the **fzf project manager**:
+When you're ready to organize, use the **project manager** (requires fzf):
 
 ```bash
 butter project               # Launch manager
@@ -176,12 +176,17 @@ butter project               # Launch manager
 # Move relevant notes to projects/authentication.md
 ```
 
-**Advanced fzf controls:**
+**Project manager controls** (when fzf is available):
 - `Enter` - Edit selected project
-- `Ctrl-N` - Create new project  
+- `Ctrl-N` - Create new project (with template choice)
 - `Ctrl-D` - Delete project
 - `Tab` - Toggle preview
 - `Escape` - Exit manager
+
+**Project templates available:**
+- **Blank** - Simple title, free-form content (default)
+- **Daily log** - Morning/Afternoon/Evening/Tomorrow structure
+- **Simple list** - Bullet point format for brainstorming
 
 ### 3. Todo Management
 
@@ -231,7 +236,6 @@ butter "Quick note"                    # Direct note
 butter todo "Important task"          # Direct todo  
 butter project python                 # View python project
 butter project python edit           # Edit python project
-butter search                        # Interactive search
 ```
 
 ---
@@ -257,6 +261,25 @@ BUTTER_NOTES_DIR="$HOME/Documents/ButterNotes"
 # Editor preference  
 BUTTER_EDITOR="${EDITOR:-nvim}"
 ```
+
+---
+
+## 🔧 Troubleshooting
+
+### Project Manager Issues
+- **"Project manager not working"**: Requires `fzf` to be installed (`sudo apt install fzf` on Debian/Ubuntu)
+- **Without fzf**: Only basic project commands work (`butter project <name>` to view/edit specific projects)
+
+### Clipboard Issues
+- **Linux**: Requires `xclip` or `wl-clipboard` (`sudo apt install xclip`)
+- **"Clipboard content too large"**: Limited to 100KB for safety
+
+### File Permissions
+- **Notes not saving**: Check that `~/Documents/ButterNotes/` is writable
+- **Executable not found**: Ensure `~/.local/bin/` is in your PATH
+
+### Desktop Integration Tips
+- **Quick clipboard capture**: Bind `butter clip && notify-send "Note saved"` to a keyboard shortcut for instant clipboard saving with visual feedback
 
 ---
 

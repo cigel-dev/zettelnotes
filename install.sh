@@ -126,6 +126,17 @@ EOF
 
 echo "✅ Configuration saved to $CONFIG_FILE"
 
+# Copy project templates
+echo "📄 Installing project templates..."
+TEMPLATES_DIR="$CONFIG_DIR/templates"
+mkdir -p "$TEMPLATES_DIR"
+if [ -d "$BUTTERNOTES_DIR/config/templates" ]; then
+    cp "$BUTTERNOTES_DIR/config/templates/"*.md "$TEMPLATES_DIR/" 2>/dev/null || true
+    echo "✅ Templates installed to $TEMPLATES_DIR"
+else
+    echo "⚠️  Template directory not found, skipping..."
+fi
+
 # Add ButterNotes to PATH
 echo
 echo "📦 Installing ButterNotes executable..."

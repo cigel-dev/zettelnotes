@@ -212,7 +212,7 @@ butter project myproject "Initial planning notes"
 butter p webdev "Setup webpack config"
 ```
 
-### Project Manager (fzf)
+### Project Manager (requires fzf)
 
 ```bash
 # Launch interactive project manager
@@ -222,7 +222,7 @@ butter p
 ```
 
 **Project Manager Features:**
-- 📝 Create new projects
+- 📝 Create new projects with template selection
 - 🗑️ Delete existing projects
 - Browse and edit projects with preview
 - Keyboard shortcuts:
@@ -231,6 +231,48 @@ butter p
   - `Ctrl-D` - Delete project
   - `Tab` - Toggle preview
   - `Esc` - Exit
+
+#### Project Templates
+
+When creating a new project, you'll be prompted to choose a template:
+
+**1. Blank (default)**
+```markdown
+# Project Name
+```
+Simple title with free-form content space. Perfect for stream-of-consciousness notes.
+
+**2. Daily Log**
+```markdown
+# Project Name
+
+## 2024-09-28
+
+**Morning**
+-
+
+**Afternoon**
+-
+
+**Evening**
+-
+
+**Tomorrow**
+-
+```
+Time-based structure for ongoing project tracking. Date is automatically filled.
+
+**3. Simple List**
+```markdown
+# Project Name
+
+-
+-
+-
+-
+-
+```
+Bullet point format ideal for brainstorming and quick capture lists.
 
 ### Project Commands
 
@@ -457,6 +499,49 @@ ln -s ~/Dropbox/Notes ~/Documents/ButterNotes
 
 ---
 
+## Desktop Integration
+
+### Keyboard Shortcuts for Instant Capture
+
+Bind ButterNotes commands to keyboard shortcuts for lightning-fast note capture:
+
+```bash
+# GNOME/KDE: System Settings > Keyboard > Custom Shortcuts
+# Command: butter clip && notify-send "📋 Clipboard saved to notes"
+# Suggested key: Super+Shift+V
+
+# Alternative commands for different shortcuts:
+butter clip && notify-send "Note saved" "Clipboard content added"
+butter && notify-send "ButterNotes" "Interactive mode launched"
+
+# For quick todo capture:
+# Command: zenity --entry --text="Add todo:" | xargs -I {} butter todo "{}"
+# Suggested key: Super+Shift+T
+```
+
+### Window Manager Integration
+
+```bash
+# sxhkd config (~/.config/sxhkd/sxhkdrc):
+super + shift + v
+    butter clip && notify-send "Note saved"
+
+super + shift + n
+    butter && notify-send "ButterNotes launched"
+
+super + shift + t
+    rofi -dmenu -p "Todo:" | xargs -I {} butter todo "{}"
+
+# i3wm/sway config example:
+bindsym $mod+Shift+n exec butter clip && notify-send "Note saved"
+bindsym $mod+Shift+t exec "zenity --entry --text='Todo:' | xargs -I {} butter todo '{}'"
+
+# For rofi users:
+echo "butter" | rofi -dmenu -p "Note:" | xargs butter
+```
+
+---
+
 ## Advanced Usage
 
 ### Search and Filtering
@@ -467,8 +552,8 @@ butter
 > n
 > s searchterm
 
-# Or with fzf if available
-butter search
+# Basic search functionality
+# (Note: advanced search features not yet implemented)
 ```
 
 ### Batch Operations
