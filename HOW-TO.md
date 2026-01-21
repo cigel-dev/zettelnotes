@@ -4,7 +4,6 @@
 - [Getting Started](#getting-started)
 - [Basic Usage](#basic-usage)
 - [Notes Management](#notes-management)
-- [Todo Management](#todo-management)
 - [Project Management](#project-management)
 - [Interactive Mode](#interactive-mode)
 - [Aliases and Shortcuts](#aliases-and-shortcuts)
@@ -31,7 +30,6 @@ This launches the main interface where you can explore all features.
 
 ```bash
 butter "My first note"           # Add a quick note
-butter todo "Buy groceries"      # Add a todo
 butter project myproject "Initial thoughts"  # Add to project
 butter                          # Interactive mode
 ```
@@ -54,7 +52,6 @@ butter [COMMAND] [ARGUMENTS...]
 | `butter "text"` | Add note | `butter "Meeting notes from today"` |
 | `butter add "text"` | Add note (explicit) | `butter add "Idea for project"` |
 | `butter clip` | Save clipboard | `butter clip` |
-| `butter todo "task"` | Add todo | `butter todo "Call dentist"` |
 | `butter project name "text"` | Add to project | `butter project work "Review code"` |
 | `butter` | Interactive mode | `butter` |
 
@@ -135,66 +132,6 @@ butter clip
 - 100KB size limit to prevent accidents
 - Multi-line content properly formatted
 - Cross-platform support (X11, Wayland, macOS)
-
----
-
-## Todo Management
-
-### Adding Todos
-
-```bash
-# Add a todo
-butter todo "Complete the report"
-
-# Alternative syntax
-butter todo add "Call the client"
-```
-
-### Viewing Todos
-
-```bash
-# List all todos
-butter todos
-```
-
-### Managing Todos
-
-#### Mark Complete/Incomplete
-
-```bash
-# In interactive mode
-butter
-> t                # Enter todo mode
-> d 1              # Mark todo #1 as done
-> d 1              # Toggle back to incomplete
-```
-
-#### Remove Todos
-
-```bash
-# In todo interactive mode
-> rm 2             # Remove todo #2 completely
-> clear            # Remove all completed todos
-```
-
-#### Todo Sub-Commands (Interactive Mode)
-
-When in todo mode (`butter` then `t`):
-
-| Command | Action |
-|---------|--------|
-| `a` or `add` | Add new todo |
-| `l` or `list` | List all todos |
-| `d <number>` | Toggle todo done/undone |
-| `rm <number>` | Remove todo completely |
-| `clear` | Remove completed todos |
-| `..` | Back to main menu |
-
-### Todo Status Display
-
-- ☐ Active todos (numbered)
-- ☑ ~~Completed todos~~ (struck-through, with completion date)
-- Summary: "5 active, 3 completed"
 
 ---
 
@@ -315,10 +252,8 @@ butter
 
 **Available commands:**
 - `n` - Enter notes mode
-- `t` - Enter todos mode
 - `p` - Enter projects mode
 - `l` - Quick list notes
-- `lt` - Quick list todos
 - `c` - Clear screen
 - `q` - Quit
 
@@ -330,12 +265,11 @@ butter
 
 ### Sub-Prompts
 
-Each mode (notes, todos, projects) has its own prompt:
+Each mode (notes, projects) has its own prompt:
 
 ```bash
 🧈 butter ❯                    # Main prompt
 🧈 butter/notes ❯              # Notes mode
-🧈 butter/todos ❯              # Todos mode
 🧈 butter/projects ❯           # Projects mode
 ```
 
@@ -351,14 +285,11 @@ If you installed aliases, these shortcuts are available:
 |-------|---------|---------|
 | `b` | `butter` | Main interactive mode |
 | `bc` | `butter clip` | Save clipboard |
-| `bt` | `butter todo` | Add todo |
 | `bp` | `butter project` | Project manager |
 | `bn` | `butter` | ButterNotes shorthand |
 | `butternotes` | `butter` | Full name |
 | `n` | `butter add` | Quick note |
 | `nl` | `butter list` | List notes |
-| `t` | `butter todo` | Quick todo |
-| `tl` | `butter todos` | List todos |
 | `p` | `butter project` | Quick project |
 | `pl` | `butter projects` | List projects |
 
@@ -368,8 +299,6 @@ If you installed aliases, these shortcuts are available:
 b                              # Interactive mode
 n "Quick thought"              # Add note
 nl                            # List notes
-t "Remember to call mom"       # Add todo
-tl                            # List todos
 p work "Review pull requests"  # Add to work project
 pl                            # List projects
 bc                            # Save clipboard
@@ -394,11 +323,9 @@ BUTTER_NOTES_DIR="/home/user/Documents/ButterNotes"
 
 # File names with .md extension for mobile compatibility
 NOTES_FILE="$BUTTER_NOTES_DIR/notes.md"
-TODOS_FILE="$BUTTER_NOTES_DIR/todos.md"
 
 # Legacy paths (for migration)
 LEGACY_NOTES_FILE="$HOME/.notes"
-LEGACY_TODOS_FILE="$HOME/.tasks"
 
 # Editor preference
 BUTTER_EDITOR="${BUTTER_EDITOR:-${EDITOR:-nano}}"
@@ -444,7 +371,6 @@ ButterNotes uses standard markdown files for mobile compatibility.
 ```
 ~/Documents/ButterNotes/
 ├── notes.md              # Main notes file
-├── todos.md              # Todos file
 └── projects/             # Project files
     ├── work.md
     ├── personal.md
@@ -513,10 +439,6 @@ Bind ButterNotes commands to keyboard shortcuts for lightning-fast note capture:
 # Alternative commands for different shortcuts:
 butter clip && notify-send "Note saved" "Clipboard content added"
 butter && notify-send "ButterNotes" "Interactive mode launched"
-
-# For quick todo capture:
-# Command: zenity --entry --text="Add todo:" | xargs -I {} butter todo "{}"
-# Suggested key: Super+Shift+T
 ```
 
 ### Window Manager Integration
@@ -529,12 +451,8 @@ super + shift + v
 super + shift + n
     butter && notify-send "ButterNotes launched"
 
-super + shift + t
-    rofi -dmenu -p "Todo:" | xargs -I {} butter todo "{}"
-
 # i3wm/sway config example:
-bindsym $mod+Shift+n exec butter clip && notify-send "Note saved"
-bindsym $mod+Shift+t exec "zenity --entry --text='Todo:' | xargs -I {} butter todo '{}'"
+bindsym $mod+Shift+v exec butter clip && notify-send "Note saved"
 
 # For rofi users:
 echo "butter" | rofi -dmenu -p "Note:" | xargs butter
@@ -696,10 +614,6 @@ If notes files become very large (>1000 entries):
 cd ~/Documents/ButterNotes
 cp notes.md "notes-archive-$(date +%Y-%m).md"
 echo "# Notes" > notes.md
-
-# Same for todos
-cp todos.md "todos-archive-$(date +%Y-%m).md"
-echo "# Todos" > todos.md
 ```
 
 ### Getting Help
@@ -738,10 +652,8 @@ If you encounter bugs or have feature requests:
 - Use consistent project naming conventions
 - Keep inbox (main notes) for quick capture only
 - Move important notes to dedicated projects
-- Regular cleanup of completed todos
 
 ### Workflow
-- Start your day by reviewing todos: `butter todos`
 - Quick capture thoughts: `n "idea here"`
 - End sessions by organizing: move notes to projects
 - Use clipboard feature for copy-paste from web/documents

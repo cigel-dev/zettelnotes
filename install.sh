@@ -91,8 +91,8 @@ echo "📝 Notes will be stored in: $NOTES_DIR"
 
 # Check for existing notes to migrate
 echo
-if [ -f "$HOME/.notes" ] || [ -f "$HOME/.tasks" ]; then
-    echo "📦 Found existing notes/todos. They will be migrated on first use."
+if [ -f "$HOME/.notes" ]; then
+    echo "📦 Found existing notes. They will be migrated on first use."
 fi
 
 # Create ButterNotes config directory
@@ -111,11 +111,9 @@ BUTTER_NOTES_DIR="$NOTES_DIR"
 
 # File names with .md extension for mobile compatibility
 NOTES_FILE="\$BUTTER_NOTES_DIR/notes.md"
-TODOS_FILE="\$BUTTER_NOTES_DIR/todos.md"
 
 # Legacy paths (for migration)
 LEGACY_NOTES_FILE="\$HOME/.notes"
-LEGACY_TODOS_FILE="\$HOME/.tasks"
 
 # Editor preference
 BUTTER_EDITOR="\${BUTTER_EDITOR:-\${EDITOR:-nano}}"
@@ -171,12 +169,11 @@ echo
 if ask_yes_no "Add aliases?"; then
     # Create aliases content
     ALIASES_CONTENT='# ButterNotes aliases
-# Provides convenient shortcuts for note-taking and todo management
+# Provides convenient shortcuts for note-taking
 
 # Main aliases
 alias b="butter"                   # Interactive ButterNotes
 alias bc="butter clip"             # Save clipboard as note
-alias bt="butter todo"             # Add todo
 alias bp="butter project"          # Project manager
 alias bn="butter"                  # ButterNotes shorthand
 alias butternotes="butter"         # Full name alias
@@ -184,8 +181,6 @@ alias butternotes="butter"         # Full name alias
 # Quick shortcuts
 alias n="butter add"               # Quick note (not interactive)
 alias nl="butter list"             # List notes
-alias t="butter todo"              # Quick todo (not interactive)
-alias tl="butter todos"            # List todos
 alias p="butter project"           # Quick project (not interactive)
 alias pl="butter projects"         # List projects'
 
@@ -217,12 +212,11 @@ alias pl="butter projects"         # List projects'
             # Fish uses different syntax, create separate fish alias file
             FISH_ALIASES_FILE="$HOME/.config/butternotes/aliases.fish"
             FISH_ALIASES_CONTENT='# ButterNotes aliases for fish shell
-# Provides convenient shortcuts for note-taking and todo management
+# Provides convenient shortcuts for note-taking
 
 # Main aliases
 alias b="butter"                   # Interactive ButterNotes
 alias bc="butter clip"             # Save clipboard as note
-alias bt="butter todo"             # Add todo
 alias bp="butter project"          # Project manager
 alias bn="butter"                  # ButterNotes shorthand
 alias butternotes="butter"         # Full name alias
@@ -230,8 +224,6 @@ alias butternotes="butter"         # Full name alias
 # Quick shortcuts
 alias n="butter add"               # Quick note (not interactive)
 alias nl="butter list"             # List notes
-alias t="butter todo"              # Quick todo (not interactive)
-alias tl="butter todos"            # List todos
 alias p="butter project"           # Quick project (not interactive)
 alias pl="butter projects"         # List projects'
 
@@ -264,12 +256,11 @@ alias pl="butter projects"         # List projects'
                 # Fish uses different syntax, create separate fish alias file
                 FISH_ALIASES_FILE="$HOME/.config/butternotes/aliases.fish"
                 FISH_ALIASES_CONTENT='# ButterNotes aliases for fish shell
-# Provides convenient shortcuts for note-taking and todo management
+# Provides convenient shortcuts for note-taking
 
 # Main aliases
 alias b="butter"                   # Interactive ButterNotes
 alias bc="butter clip"             # Save clipboard as note
-alias bt="butter todo"             # Add todo
 alias bp="butter project"          # Project manager
 alias bn="butter"                  # ButterNotes shorthand
 alias butternotes="butter"         # Full name alias
@@ -277,8 +268,6 @@ alias butternotes="butter"         # Full name alias
 # Quick shortcuts
 alias n="butter add"               # Quick note (not interactive)
 alias nl="butter list"             # List notes
-alias t="butter todo"              # Quick todo (not interactive)
-alias tl="butter todos"            # List todos
 alias p="butter project"           # Quick project (not interactive)
 alias pl="butter projects"         # List projects'
 
@@ -332,12 +321,11 @@ echo "✅ Installation complete!"
 echo
 echo "📚 Quick start:"
 echo "  1. Reload your shell: source ~/.bashrc"
-echo "  2. Try: note \"My first note\""
-echo "  3. Try: todo \"My first task\""
-echo "  4. List notes: note"
-echo "  5. List todos: todo"
+echo "  2. Try: butter \"My first note\""
+echo "  3. List notes: butter list"
+echo "  4. Interactive mode: butter"
 if [ -f "$HOME/.config/bash/butternotes-aliases.bash" ]; then
-    echo "  6. Use shortcuts: n, t, nc (note clip), etc."
+    echo "  5. Use shortcuts: n, bc (butter clip), etc."
 fi
 echo
 echo "Notes location: $NOTES_DIR"
