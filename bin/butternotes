@@ -8,6 +8,19 @@ PROJECTS_DIR="$BUTTER_DIR/projects"
 ROFI_THEME="${BUTTERNOTES_THEME:-$HOME/.config/butternotes/theme.rasi}"
 BACKUP_FILE="$NOTES_FILE.bak"
 EDITOR="${BUTTER_EDITOR:-${EDITOR:-nvim}}"
+TERMINAL="${TERMINAL:-x-terminal-emulator}"
+
+# Open file in editor (handles terminal editors)
+open_in_editor() {
+    local file="$1"
+    if [[ -t 0 ]]; then
+        # Running in terminal, use editor directly
+        $EDITOR "$file"
+    else
+        # No terminal, launch one
+        $TERMINAL -e $EDITOR "$file" &
+    fi
+}
 
 # ============================================================================
 # Init and helpers
@@ -270,7 +283,7 @@ rofi_notes() {
 
         # Alt+e for edit (code 12)
         if [[ $code -eq 12 ]]; then
-            $EDITOR "$NOTES_FILE"
+            open_in_editor "$NOTES_FILE"
             continue
         fi
 
@@ -282,7 +295,7 @@ rofi_notes() {
                 [[ -n "$new" ]] && note_add "$new" && notify "Added" "$new"
                 ;;
             "e Edit file")
-                $EDITOR "$NOTES_FILE"
+                open_in_editor "$NOTES_FILE"
                 ;;
             "? Undo")
                 undo && notify "Undone" ""
@@ -303,6 +316,86 @@ rofi_notes() {
     done
 }
 
+rofi_project_files() {
+    local proj_name="$1"
+    local proj_dir="$PROJECTS_DIR/$proj_name"
+
+    while true; do
+        local menu=""
+        local files=()
+
+        # List all .md files in project
+        while IFS= read -r -d '' f; do
+            local fname=$(basename "$f")
+            files+=("$fname")
+            local line_count=$(wc -l < "$f" 2>/dev/null || echo 0)
+            menu+="$fname <span color='#78a9ff'>($line_count lines)</span>"$'\n'
+        done < <(find "$proj_dir" -maxdepth 1 -name "*.md" -print0 2>/dev/null | sort -z)
+
+        [[ ${#files[@]} -eq 0 ]] && menu="(no files)"$'\n'
+
+        menu+="---"$'\n'
+        menu+="+ New file"$'\n'
+        menu+=".. Back"
+
+        local choice
+        choice=$(echo -e "$menu" | rofi_menu "$proj_name" -mesg "Enter/Alt+e: edit | Alt+d: delete | Alt+a: new file" \
+            -kb-custom-1 "Alt+d" -kb-custom-2 "Alt+a" -kb-custom-3 "Alt+e")
+        local code=$?
+
+        [[ $code -eq 1 ]] && break
+
+        # Alt+a for new file
+        if [[ $code -eq 11 ]]; then
+            local new_name
+            new_name=$(echo "" | rofi_menu "filename (.md added)")
+            if [[ -n "$new_name" ]]; then
+                # Add .md extension if not present
+                [[ "$new_name" != *.md ]] && new_name="${new_name}.md"
+                local new_file="$proj_dir/$new_name"
+                if [[ ! -f "$new_file" ]]; then
+                    echo "# ${new_name%.md}" > "$new_file"
+                    echo "" >> "$new_file"
+                    notify "Created" "$new_name"
+                fi
+                open_in_editor "$new_file"
+            fi
+            continue
+        fi
+
+        case "$choice" in
+            "---"|"(no files)") continue ;;
+            ".. Back") break ;;
+            "+ New file")
+                local new_name
+                new_name=$(echo "" | rofi_menu "filename (.md added)")
+                if [[ -n "$new_name" ]]; then
+                    [[ "$new_name" != *.md ]] && new_name="${new_name}.md"
+                    local new_file="$proj_dir/$new_name"
+                    if [[ ! -f "$new_file" ]]; then
+                        echo "# ${new_name%.md}" > "$new_file"
+                        echo "" >> "$new_file"
+                        notify "Created" "$new_name"
+                    fi
+                    open_in_editor "$new_file"
+                fi
+                ;;
+            *)
+                # Extract filename (remove line count suffix)
+                local fname="${choice%% <span*}"
+                local fpath="$proj_dir/$fname"
+
+                # Alt+d for delete file
+                if [[ $code -eq 10 ]]; then
+                    rm "$fpath" 2>/dev/null && notify "Deleted" "$fname"
+                else
+                    open_in_editor "$fpath"
+                fi
+                ;;
+        esac
+    done
+}
+
 rofi_projects() {
     while true; do
         local menu=""
@@ -313,10 +406,8 @@ rofi_projects() {
             [[ -d "$dir" ]] || continue
             local name=$(basename "$dir")
             projects+=("$name")
-            local notes_file="$dir/notes.md"
-            local count=0
-            [[ -f "$notes_file" ]] && count=$(grep -c '^\[' "$notes_file" 2>/dev/null) || count=0
-            menu+="$name <span color='#78a9ff'>($count)</span>"$'\n'
+            local file_count=$(find "$dir" -maxdepth 1 -name "*.md" 2>/dev/null | wc -l)
+            menu+="$name <span color='#78a9ff'>($file_count files)</span>"$'\n'
         done
 
         [[ ${#projects[@]} -eq 0 ]] && menu="(no projects)"$'\n'
@@ -325,8 +416,8 @@ rofi_projects() {
         menu+="+ New project"
 
         local choice
-        choice=$(echo -e "$menu" | rofi_menu "projects" -mesg "Enter: edit | Alt+d: delete | Alt+a: new | Alt+n: add note" \
-            -kb-custom-1 "Alt+d" -kb-custom-2 "Alt+a" -kb-custom-3 "Alt+n")
+        choice=$(echo -e "$menu" | rofi_menu "projects" -mesg "Enter: open | Alt+d: delete | Alt+a: new" \
+            -kb-custom-1 "Alt+d" -kb-custom-2 "Alt+a")
         local code=$?
 
         [[ $code -eq 1 ]] && break
@@ -349,20 +440,13 @@ rofi_projects() {
             *)
                 # Extract project name (remove count suffix)
                 local proj_name="${choice%% <span*}"
-                local proj_dir="$PROJECTS_DIR/$proj_name"
-                local proj_file="$proj_dir/notes.md"
 
-                # Alt+d for delete
+                # Alt+d for delete project
                 if [[ $code -eq 10 ]]; then
                     project_delete "$proj_name"
-                # Alt+n for add note
-                elif [[ $code -eq 12 ]]; then
-                    local note
-                    note=$(echo "" | rofi_menu "note for $proj_name")
-                    [[ -n "$note" ]] && project_add_note "$proj_name" "$note"
                 else
-                    # Edit project notes.md in editor
-                    $EDITOR "$proj_file"
+                    # Open project file browser
+                    rofi_project_files "$proj_name"
                 fi
                 ;;
         esac
@@ -424,7 +508,7 @@ rofi_main() {
         local proj_count=0
         while IFS= read -r -d '' _; do
             ((proj_count++))
-        done < <(find "$PROJECTS_DIR" -name "*.md" -print0 2>/dev/null)
+        done < <(find "$PROJECTS_DIR" -mindepth 1 -maxdepth 1 -type d -print0 2>/dev/null)
 
         local menu=""
         menu+="Notes <span color='#78a9ff'>($note_count)</span>"$'\n'

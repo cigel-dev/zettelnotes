@@ -20,7 +20,7 @@ Part of the butter suite alongside [buttertodo](https://codeberg.org/justaguylin
 
 **Two workflows:**
 1. **Notes** (`notes.md`) - timestamped stream of consciousness
-2. **Projects** (`projects/*.md`) - organized documentation
+2. **Projects** (`projects/<name>/`) - organized documentation with multiple files
 
 ---
 
@@ -47,20 +47,19 @@ Just run `butternotes` to launch the rofi interface:
 ```
 butternotes → Main Menu
   ├── Notes (n)      → view, add, delete, edit
-  ├── Projects (n)   → view, create, edit, delete
+  ├── Projects (n)   → browse, create, delete
+  │     └── Project  → file browser (add, edit, delete files)
   ├── Search         → search across everything
-  ├── + Quick note   → fast capture
-  └── @ Clipboard    → save clipboard content
+  └── + Quick note   → fast capture
 ```
 
 **Keybinds:**
 | Key | Action |
 |-----|--------|
-| `Enter` | Select / View |
-| `Alt+a` | Add new |
+| `Enter` | Select / Open |
+| `Alt+a` | Add new (note, project, or file) |
 | `Alt+d` | Delete |
 | `Alt+e` | Edit in $EDITOR |
-| `Alt+n` | Add note to project |
 | `Esc` | Back / Quit |
 
 ### CLI Commands
@@ -69,7 +68,7 @@ butternotes → Main Menu
 # Notes
 butternotes                      # Launch rofi UI
 butternotes "quick thought"      # Add note directly
-butternotes clip                 # Save clipboard as note
+butternotes clip                 # Save clipboard as note (CLI only)
 butternotes list                 # List all notes
 butternotes rm 3                 # Delete note #3
 butternotes edit                 # Open notes.md in $EDITOR
@@ -95,8 +94,9 @@ butternotes and buttertodo share the same data directory:
 ├── notes.md                 # butternotes
 ├── todos.md                 # buttertodo
 └── projects/                # butternotes
-    ├── work.md
-    └── ...
+    └── work/                # project directory
+        ├── notes.md
+        └── ideas.md
 ```
 
 **Note format** (plain markdown):
@@ -125,6 +125,9 @@ export BUTTERNOTES_THEME="$HOME/.config/rofi/notes.rasi"
 
 # Editor (default: $EDITOR or nvim)
 export BUTTER_EDITOR="nvim"
+
+# Terminal for launching editor from rofi (default: x-terminal-emulator)
+export TERMINAL="wezterm"
 ```
 
 ---
