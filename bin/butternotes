@@ -307,9 +307,94 @@ rofi_notes() {
                 if [[ $code -eq 11 ]]; then
                     note_delete "$note_num" && notify "Deleted" "note $note_num"
                 else
-                    # View note - show full content
+                    # Show action menu for selected note
                     local full_note="${notes[$((note_num-1))]}"
-                    echo "$full_note" | rofi_menu "note $note_num" -mesg "Press Esc to go back"
+                    local action_menu=""
+                    action_menu+="Replace"$'\n'
+                    action_menu+="Move to project"$'\n'
+                    action_menu+="Copy to clipboard"$'\n'
+                    action_menu+="Delete"$'\n'
+                    action_menu+="Edit in \$EDITOR"$'\n'
+                    action_menu+="---"$'\n'
+                    action_menu+="Back"
+
+                    local action
+                    action=$(echo -e "$action_menu" | rofi_menu "note $note_num" -mesg "$full_note")
+                    case "$action" in
+                        "Replace")
+                            local new_text
+                            new_text=$(echo "" | rofi_menu "replace with")
+                            if [[ -n "$new_text" ]]; then
+                                cp "$NOTES_FILE" "$BACKUP_FILE"
+                                local new_ts="[$(date '+%Y-%m-%d %H:%M:%S')]"
+                                awk -v n="$note_num" -v new="$new_ts $new_text" '
+                                    /^\[/ {
+                                        count++
+                                        if (count == n) {
+                                            print new
+                                            next
+                                        }
+                                    }
+                                    { print }
+                                ' "$NOTES_FILE" > /tmp/butternotes_$$_replace
+                                mv /tmp/butternotes_$$_replace "$NOTES_FILE"
+                                notify "Replaced" "note $note_num"
+                            fi
+                            ;;
+                        "Move to project")
+                            # Build project list
+                            local proj_menu=""
+                            local proj_list=()
+                            for dir in "$PROJECTS_DIR"/*/; do
+                                [[ -d "$dir" ]] || continue
+                                local name=$(basename "$dir")
+                                proj_list+=("$name")
+                                proj_menu+="$name"$'\n'
+                            done
+                            proj_menu+="---"$'\n'
+                            proj_menu+="+ New project"
+
+                            local proj_choice
+                            proj_choice=$(echo -e "$proj_menu" | rofi_menu "move to")
+                            [[ -z "$proj_choice" || "$proj_choice" == "---" ]] && continue
+
+                            local target_proj=""
+                            if [[ "$proj_choice" == "+ New project" ]]; then
+                                target_proj=$(echo "" | rofi_menu "project name")
+                                [[ -z "$target_proj" ]] && continue
+                                mkdir -p "$PROJECTS_DIR/$target_proj"
+                                echo "# $target_proj" > "$PROJECTS_DIR/$target_proj/notes.md"
+                                echo "" >> "$PROJECTS_DIR/$target_proj/notes.md"
+                            else
+                                target_proj="$proj_choice"
+                            fi
+
+                            # Add note to project
+                            local proj_file="$PROJECTS_DIR/$target_proj/notes.md"
+                            echo "[$(date '+%Y-%m-%d %H:%M:%S')]$full_note" >> "$proj_file"
+
+                            # Delete from notes
+                            note_delete "$note_num"
+                            notify "Moved" "to $target_proj"
+                            ;;
+                        "Copy to clipboard")
+                            if [[ -n "$DISPLAY" ]] && command -v xclip &>/dev/null; then
+                                echo -n "$full_note" | xclip -selection clipboard
+                                notify "Copied" "note $note_num"
+                            elif [[ -n "$WAYLAND_DISPLAY" ]] && command -v wl-copy &>/dev/null; then
+                                echo -n "$full_note" | wl-copy
+                                notify "Copied" "note $note_num"
+                            else
+                                notify "Error" "No clipboard tool found"
+                            fi
+                            ;;
+                        "Delete")
+                            note_delete "$note_num" && notify "Deleted" "note $note_num"
+                            ;;
+                        "Edit in \$EDITOR")
+                            open_in_editor "$NOTES_FILE"
+                            ;;
+                    esac
                 fi
                 ;;
         esac

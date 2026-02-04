@@ -47,11 +47,19 @@ Just run `butternotes` to launch the rofi interface:
 ```
 butternotes → Main Menu
   ├── Notes (n)      → view, add, delete, edit
+  │     └── Note     → action menu (replace, copy, delete, edit)
   ├── Projects (n)   → browse, create, delete
   │     └── Project  → file browser (add, edit, delete files)
   ├── Search         → search across everything
   └── + Quick note   → fast capture
 ```
+
+**Note Actions:** Select a note to get an action menu:
+- **Replace** - type new text in rofi (updates timestamp)
+- **Move to project** - move note to a project (or create new project)
+- **Copy to clipboard** - copy note content
+- **Delete** - remove the note
+- **Edit in $EDITOR** - open notes.md in your editor
 
 **Keybinds:**
 | Key | Action |
