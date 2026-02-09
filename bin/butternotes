@@ -369,12 +369,26 @@ rofi_notes() {
                                 target_proj="$proj_choice"
                             fi
 
-                            # Add note to project
+                            # Add note to project (strip timestamp prefix)
                             local proj_file="$PROJECTS_DIR/$target_proj/notes.md"
-                            echo "[$(date '+%Y-%m-%d %H:%M:%S')]$full_note" >> "$proj_file"
+                            local note_text="${full_note#\[*\] }"
+                            echo "$note_text" >> "$proj_file"
 
-                            # Delete from notes
-                            note_delete "$note_num"
+                            # Remove from notes (without note_delete's own notification)
+                            cp "$NOTES_FILE" "$BACKUP_FILE"
+                            awk -v n="$note_num" '
+                                /^\[/ {
+                                    count++
+                                    if (count == n) {
+                                        skip = 1
+                                        next
+                                    }
+                                    skip = 0
+                                }
+                                /^  / && skip { next }
+                                !skip { print }
+                            ' "$NOTES_FILE" > /tmp/butternotes_$$_del
+                            mv /tmp/butternotes_$$_del "$NOTES_FILE"
                             notify "Moved" "to $target_proj"
                             ;;
                         "Copy to clipboard")
