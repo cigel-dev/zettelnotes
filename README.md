@@ -171,20 +171,23 @@ The rofi theme is installed to `~/.config/butternotes/theme.rasi`. Edit it to ma
 
 ---
 
-## Support
+## License
 
-If butternotes has been helpful:
+GPL-2.0 - See [LICENSE](LICENSE) for details.
+
+## Support
 
 <a href="https://www.buymeacoffee.com/justaguylinux" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy me a coffee" /></a>
 
-Watch productivity workflows on [JustAGuy Linux on YouTube](https://www.youtube.com/@JustAGuyLinux)
+## Connect
+
+- [YouTube](https://youtube.com/@justaguylinux)
+- [Codeberg](https://codeberg.org/justaguylinux)
+- [Discourse](https://lab.justaguylinux.com)
+- [Matrix](https://app.element.io/#/room/#justaguylinux:matrix.org)
+- [Wiki](https://justaguy.wiki)
+- [Mastodon](https://fosstodon.org/@justaguylinux)
 
 ---
 
-## License
-
-GPL-2.0 - Free software, keeps improvements open.
-
----
-
-Made with butter by [JustAGuyLinux](https://www.youtube.com/@justaguylinux)
+Made with butter by JustAGuyLinux
