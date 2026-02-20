@@ -89,7 +89,7 @@ inputbar {
 }
 
 entry {
-    text-color: #f27893;
+    text-color: #FFFFFF;
     padding: 10 10 0 0;
     margin: 0 -2 0 0;
 }
