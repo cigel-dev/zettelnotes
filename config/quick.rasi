@@ -1,0 +1,30 @@
+@import "theme.rasi"
+
+window {
+    width: 700px;
+    location: center;
+    anchor: center;
+    padding: 4px;
+    border: 2px;
+    border-color: #b3e5fc;
+}
+
+mainbox {
+    children: [inputbar];
+    padding: 4px;
+}
+
+inputbar {
+    padding: 8px 10px;
+}
+
+entry {
+    padding: 8px 10px 8px 0;
+    text-color: #FFFFFF;
+}
+
+prompt {
+    padding: 8px 8px 8px 10px;
+}
+
+listview { lines: 0; }

@@ -6,6 +6,7 @@ BUTTER_DIR="${BUTTER_DIR:-$HOME/.butter}"
 NOTES_FILE="$BUTTER_DIR/notes.md"
 PROJECTS_DIR="$BUTTER_DIR/projects"
 ROFI_THEME="${BUTTERNOTES_THEME:-$HOME/.config/butternotes/theme.rasi}"
+QUICK_THEME="$HOME/.config/butternotes/quick.rasi"
 BACKUP_FILE="$NOTES_FILE.bak"
 EDITOR="${BUTTER_EDITOR:-${EDITOR:-nvim}}"
 TERMINAL="${TERMINAL:-x-terminal-emulator}"
@@ -50,6 +51,28 @@ rofi_menu() {
     local theme_arg=""
     [[ -f "$ROFI_THEME" ]] && theme_arg="-theme $ROFI_THEME"
     rofi -dmenu -p "$1" -i -markup-rows $theme_arg "${@:2}"
+}
+
+rofi_quick_add() {
+    local text
+    text=$(echo "" | rofi -dmenu -p "quick note:" -theme "$QUICK_THEME")
+    [[ -n "$text" ]] && note_add "$text"
+}
+
+rofi_quick_clip() {
+    local clip
+    clip=$(get_clipboard)
+
+    local trimmed="${clip//[$'\t\r\n ']/}"
+    [[ -z "$trimmed" ]] && { notify "Error" "Clipboard empty"; return 1; }
+
+    # Collapse multiline to single line for editing
+    local single_line="${clip//$'\n'/ }"
+    [[ ${#single_line} -gt 500 ]] && single_line="${single_line:0:500}..."
+
+    local text
+    text=$(echo "" | rofi -dmenu -p "quick note:" -theme "$QUICK_THEME" -filter "$single_line")
+    [[ -n "$text" ]] && note_add "$text"
 }
 
 # ============================================================================
@@ -253,7 +276,9 @@ rofi_notes() {
                 notes+=("$text")
                 # Show date only for cleaner display
                 local date_only="${ts%% *}"
-                menu+="$num. <span color='#78a9ff'>[$date_only]</span>$text"$'\n'
+                local escaped="${text//</&lt;}"
+                escaped="${escaped//>/&gt;}"
+                menu+="$num. <span color='#78a9ff'>[$date_only]</span>$escaped"$'\n'
             fi
         done < "$NOTES_FILE"
 
@@ -583,11 +608,11 @@ rofi_search() {
 }
 
 get_clipboard() {
-    # Check X11 first (xclip), then Wayland (wl-paste)
-    if [[ -n "$DISPLAY" ]] && command -v xclip &>/dev/null; then
-        xclip -selection clipboard -o 2>/dev/null
-    elif [[ -n "$WAYLAND_DISPLAY" ]] && command -v wl-paste &>/dev/null; then
+    # Prefer Wayland when available, fall back to X11
+    if [[ -n "$WAYLAND_DISPLAY" ]] && command -v wl-paste &>/dev/null; then
         wl-paste -t text 2>/dev/null || wl-paste -n 2>/dev/null
+    elif [[ -n "$DISPLAY" ]] && command -v xclip &>/dev/null; then
+        xclip -selection clipboard -o 2>/dev/null
     elif command -v xsel &>/dev/null; then
         xsel --clipboard --output 2>/dev/null
     fi
@@ -657,6 +682,8 @@ Usage: butternotes [command] [args]
 
 Commands:
     (none)              Launch rofi UI
+    --quick, -q         Pop up a launcher-style quick-add input (for keybinds)
+    --quick-clip, -qc   Quick-add pre-filled with clipboard content (editable)
     add <text>          Add a quick note
     clip                Add clipboard content as note
     list                List all notes
@@ -695,6 +722,12 @@ init
 case "${1:-}" in
     "")
         rofi_main
+        ;;
+    --quick|-q)
+        rofi_quick_add
+        ;;
+    --quick-clip|-qc)
+        rofi_quick_clip
         ;;
     add|a)
         shift

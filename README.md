@@ -76,12 +76,14 @@ butternotes → Main Menu
 # Notes
 butternotes                      # Launch rofi UI
 butternotes "quick thought"      # Add note directly
+butternotes --quick              # Launcher-style quick-add popup (bind to a key)
+butternotes --quick-clip         # Quick-add pre-filled with clipboard content
 butternotes clip                 # Save clipboard as note (CLI only)
 butternotes list                 # List all notes
 butternotes rm 3                 # Delete note #3
 butternotes edit                 # Open notes.md in $EDITOR
 butternotes undo                 # Undo last action
-butternotes search <term>        # Search notes and projects
+butternotes search term          # Search notes and projects
 
 # Projects
 butternotes project              # List all projects
@@ -142,7 +144,17 @@ export TERMINAL="wezterm"
 
 ## Theming
 
-The rofi theme is installed to `~/.config/butternotes/theme.rasi`. Edit it to match your desktop or copy your existing rofi theme.
+Two themes are installed to `~/.config/butternotes/`:
+- `theme.rasi` - main rofi UI theme
+- `quick.rasi` - compact launcher-style theme for `--quick` and `--quick-clip`
+
+Edit either file to match your desktop. `quick.rasi` imports `theme.rasi` so colors stay consistent automatically.
+
+**Recommended keybinds** (add to your WM config):
+```
+butternotes --quick        # quick note popup
+butternotes --quick-clip   # quick note pre-filled with clipboard
+```
 
 ---
 

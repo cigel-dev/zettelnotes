@@ -36,8 +36,9 @@ mkdir -p "$BUTTER_DIR/projects"
 cp "$SCRIPT_DIR/bin/butternotes" "$INSTALL_BIN/butternotes"
 chmod +x "$INSTALL_BIN/butternotes"
 
-# Install theme
+# Install themes
 cp "$SCRIPT_DIR/config/theme.rasi" "$INSTALL_CONFIG/theme.rasi"
+cp "$SCRIPT_DIR/config/quick.rasi" "$INSTALL_CONFIG/quick.rasi"
 
 # Install templates (optional)
 if [ -d "$SCRIPT_DIR/config/templates" ]; then
@@ -58,5 +59,6 @@ echo ""
 echo "Installed:"
 echo "  $INSTALL_BIN/butternotes"
 echo "  $INSTALL_CONFIG/theme.rasi"
+echo "  $INSTALL_CONFIG/quick.rasi"
 echo ""
 echo "Data: $BUTTER_DIR/"
