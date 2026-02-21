@@ -642,19 +642,10 @@ rofi_main() {
         menu+="+ Quick note"
 
         local choice
-        choice=$(echo -e "$menu" | rofi_menu "butternotes" -mesg "Alt+n: quick note" \
-            -kb-custom-1 "Alt+n")
+        choice=$(echo -e "$menu" | rofi_menu "butternotes")
         local code=$?
 
         [[ $code -eq 1 ]] && break
-
-        # Alt+n for quick note
-        if [[ $code -eq 10 ]]; then
-            local new
-            new=$(echo "" | rofi_menu "note")
-            [[ -n "$new" ]] && note_add "$new" && notify "Added" "$new"
-            continue
-        fi
 
         case "$choice" in
             "---") continue ;;
