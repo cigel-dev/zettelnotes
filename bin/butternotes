@@ -309,7 +309,7 @@ rofi_notes() {
         # Alt+e for edit (code 12)
         if [[ $code -eq 12 ]]; then
             open_in_editor "$NOTES_FILE"
-            continue
+            return 1
         fi
 
         case "$choice" in
@@ -321,6 +321,7 @@ rofi_notes() {
                 ;;
             "e Edit file")
                 open_in_editor "$NOTES_FILE"
+                return 1
                 ;;
             "? Undo")
                 undo
@@ -432,6 +433,7 @@ rofi_notes() {
                             ;;
                         "Edit in \$EDITOR")
                             open_in_editor "$NOTES_FILE"
+                            return 1
                             ;;
                     esac
                 fi
@@ -483,6 +485,7 @@ rofi_project_files() {
                     notify "Created" "$new_name"
                 fi
                 open_in_editor "$new_file"
+                return 1
             fi
             continue
         fi
@@ -502,6 +505,7 @@ rofi_project_files() {
                         notify "Created" "$new_name"
                     fi
                     open_in_editor "$new_file"
+                    return 1
                 fi
                 ;;
             *)
@@ -514,6 +518,7 @@ rofi_project_files() {
                     rm "$fpath" 2>/dev/null && notify "Deleted" "$fname"
                 else
                     open_in_editor "$fpath"
+                    return 1
                 fi
                 ;;
         esac
@@ -570,7 +575,7 @@ rofi_projects() {
                     project_delete "$proj_name"
                 else
                     # Open project file browser
-                    rofi_project_files "$proj_name"
+                    rofi_project_files "$proj_name" || return 1
                 fi
                 ;;
         esac
@@ -649,8 +654,8 @@ rofi_main() {
 
         case "$choice" in
             "---") continue ;;
-            "Notes"*) rofi_notes ;;
-            "Projects"*) rofi_projects ;;
+            "Notes"*) rofi_notes || break ;;
+            "Projects"*) rofi_projects || break ;;
             "Search") rofi_search ;;
             "+ Quick note")
                 local new
