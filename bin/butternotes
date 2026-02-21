@@ -300,7 +300,7 @@ rofi_notes() {
         if [[ $code -eq 10 ]]; then
             local new
             new=$(echo "" | rofi_menu "note")
-            [[ -n "$new" ]] && note_add "$new" && notify "Added" "$new"
+            [[ -n "$new" ]] && note_add "$new"
             continue
         fi
 
@@ -317,7 +317,7 @@ rofi_notes() {
             "+ Quick note")
                 local new
                 new=$(echo "" | rofi_menu "note")
-                [[ -n "$new" ]] && note_add "$new" && notify "Added" "$new"
+                [[ -n "$new" ]] && note_add "$new"
                 ;;
             "e Edit file")
                 open_in_editor "$NOTES_FILE"
@@ -655,7 +655,7 @@ rofi_main() {
             "+ Quick note")
                 local new
                 new=$(echo "" | rofi_menu "note")
-                [[ -n "$new" ]] && note_add "$new" && notify "Added" "$new"
+                [[ -n "$new" ]] && note_add "$new"
                 ;;
         esac
     done
