@@ -323,14 +323,14 @@ rofi_notes() {
                 open_in_editor "$NOTES_FILE"
                 ;;
             "? Undo")
-                undo && notify "Undone" ""
+                undo
                 ;;
             [0-9]*)
                 local note_num="${choice%%.*}"
 
                 # Alt+d for delete (code 11)
                 if [[ $code -eq 11 ]]; then
-                    note_delete "$note_num" && notify "Deleted" "note $note_num"
+                    note_delete "$note_num"
                 else
                     # Show action menu for selected note
                     local full_note="${notes[$((note_num-1))]}"
@@ -428,7 +428,7 @@ rofi_notes() {
                             fi
                             ;;
                         "Delete")
-                            note_delete "$note_num" && notify "Deleted" "note $note_num"
+                            note_delete "$note_num"
                             ;;
                         "Edit in \$EDITOR")
                             open_in_editor "$NOTES_FILE"
