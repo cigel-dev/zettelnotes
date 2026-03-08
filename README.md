@@ -140,6 +140,19 @@ export BUTTER_EDITOR="nvim"
 export TERMINAL="wezterm"
 ```
 
+### XDG Base Directory
+
+Data defaults to `~/.butter`. If you prefer XDG compliance, use a symlink or set `BUTTER_DIR`:
+
+```bash
+# Symlink option
+mkdir -p ~/.local/state/butter
+ln -s ~/.local/state/butter ~/.butter
+
+# Or set the env var in your shell rc
+export BUTTER_DIR="$HOME/.local/state/butter"
+```
+
 ---
 
 ## Theming
