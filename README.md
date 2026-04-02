@@ -209,7 +209,7 @@ GPL-2.0 - See [LICENSE](LICENSE) for details.
 - [YouTube](https://youtube.com/@justaguylinux)
 - [Codeberg](https://codeberg.org/justaguylinux)
 - [Discourse](https://lab.justaguylinux.com)
-- [Matrix](https://matrix.to/#/#justaguylinux:matrix.org)
+- [Fluxer](https://fluxer.gg/JfcV95PK)
 - [Wiki](https://justaguy.wiki)
 - [Mastodon](https://fosstodon.org/@justaguylinux)
 
