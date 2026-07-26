@@ -6,9 +6,9 @@
 
 Rofi-based note and project manager. Quick capture via rofi, edit in `$EDITOR`.
 
-Part of the butter suite alongside [buttertodo](https://codeberg.org/justaguylinux/buttertodo).
+Part of the butter suite alongside [buttertodo](https://justaguy.dev/drew/buttertodo).
 
-> Part of the [JustAGuy Linux](https://codeberg.org/justaguylinux) productivity toolkit.
+> Part of the [JustAGuy Linux](https://justaguy.dev/drew) productivity toolkit.
 
 ## Philosophy
 
@@ -27,7 +27,7 @@ Part of the butter suite alongside [buttertodo](https://codeberg.org/justaguylin
 ## Install
 
 ```bash
-git clone https://codeberg.org/justaguylinux/butternotes.git
+git clone https://justaguy.dev/drew/butternotes.git
 cd butternotes && ./install.sh
 ```
 
@@ -191,8 +191,8 @@ butternotes --quick-clip   # quick note pre-filled with clipboard
 
 ## Related Projects
 
-- [buttertodo](https://codeberg.org/justaguylinux/buttertodo) - Rofi-based todo manager (shares ~/.butter/)
-- [butterbash](https://codeberg.org/justaguylinux/butterbash) - Modular bash configuration
+- [buttertodo](https://justaguy.dev/drew/buttertodo) - Rofi-based todo manager (shares ~/.butter/)
+- [butterbash](https://justaguy.dev/drew/butterbash) - Modular bash configuration
 
 ---
 
@@ -207,7 +207,7 @@ GPL-2.0 - See [LICENSE](LICENSE) for details.
 ## Connect
 
 - [YouTube](https://youtube.com/@justaguylinux) — tutorials and guides
-- [Codeberg](https://codeberg.org/justaguylinux) — source code and projects
+- [Codeberg](https://justaguy.dev/drew) — source code and projects
 - [The Butter Lab](https://lab.justaguylinux.com) — Discourse forum
 - [The Churn](https://justaguylinux.chat) — community chat (Fluxer)
 - [Wiki](https://justaguy.wiki) — documentation and guides
