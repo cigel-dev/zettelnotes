@@ -207,7 +207,7 @@ GPL-2.0 - See [LICENSE](LICENSE) for details.
 ## Connect
 
 - [YouTube](https://youtube.com/@justaguylinux) — tutorials and guides
-- [Codeberg](https://justaguy.dev/drew) — source code and projects
+- [Butterforge](https://justaguy.dev/drew) — source code and projects
 - [The Butter Lab](https://lab.justaguylinux.com) — Discourse forum
 - [The Churn](https://justaguylinux.chat) — community chat (Fluxer)
 - [Wiki](https://justaguy.wiki) — documentation and guides
