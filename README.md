@@ -1,219 +1,131 @@
-# butternotes
+# ZettelNotes
 
-![Made for Debian](https://img.shields.io/badge/Made_for-Debian-A81D33?style=for-the-badge)
-![Made for Linux](https://img.shields.io/badge/Made_for-Linux-FCC624?style=for-the-badge)
-![Rofi Powered](https://img.shields.io/badge/Rofi-Powered-4EAA25?style=for-the-badge)
+**ZettelNotes** ist ein Rofi-basierter **Org-Mode-, Projekt- & Denote-Zettelkasten-Manager** für Linux (Wayland / Niri & X11).  
+Es verbindet schnelle Gedankenerfassung (`inbox.org`), projektbezogene Org-Notizen (`projects/`) und einen vollwertigen **Denote-Zettelkasten** (`denote/`) mit direkter Übergabe an **ZettelTodo** (`todo.org`) und **Emacs**.
 
-Rofi-based note and project manager. Quick capture via rofi, edit in `$EDITOR`.
-
-Part of the butter suite alongside [buttertodo](https://justaguy.dev/drew/buttertodo).
-
-> Part of the [JustAGuy Linux](https://justaguy.dev/drew) productivity toolkit.
-
-## Philosophy
-
-**Inbox workflow** - capture first, organize later:
-- Quick capture via rofi input dialogs
-- Real editing happens in your `$EDITOR`
-- Plain markdown files that sync with mobile apps
-- No shell integration required - just launch and go
-
-**Two workflows:**
-1. **Notes** (`notes.md`) - timestamped stream of consciousness
-2. **Projects** (`projects/<name>/`) - organized documentation with multiple files
+> Fork & Weiterentwicklung von [ButterNotes](https://github.com) (GPL-2.0) – angepasst an einen reinen Org-Mode- & Denote-Workflow.
 
 ---
 
-## Install
+## Features
 
+- **Denote-Zettelkasten (`~/org/denote/`)**
+  - Erzeugt 100 % Denote-konforme Dateinamen: `YYYYMMDDTHHMMSS--slug__tag1_tag2.org` (inkl. sauberer Umlaut-Umwandlung `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`).
+  - Schreibt den vollständigen Denote-Org-Header (`#+title:`, `#+date:`, `#+filetags:`, `#+identifier:`).
+  - **Rofi-Multi-Select** (`Tab` / `Shift+Enter`) für deine **14 Kern-Schlagwörter** sowie freie eigene Tags.
+  - **Tag-Filter** (`Alt+t`), **Denote-Link-Kopie** (`[[denote:ID][Titel]]`) und **Follow-up-Aufgaben** direkt nach ZettelTodo.
+- **Schnelle Inbox (`~/org/inbox.org`)**
+  - Sekundenschnelle Erfassung über Rofi-Popup (`--quick`) oder Zwischenablage (`--quick-clip`).
+  - Ein-Klick-Triage: Inbox-Eintrag direkt **in einen Denote-Zettel umwandeln**, **an ZettelTodo übergeben** oder **in ein Projekt verschieben**.
+- **Projekt-Verwaltung (`~/org/projects/<projekt>/`)**
+  - Verwaltet `.org`-Dateien pro Projektordner mit automatischem Org-Grundgerüst (`* Übersicht`, `* Aufgaben`, `* Notizen`).
+- **Globale Volltextsuche**
+  - Durchsucht gleichzeitig Inbox, alle Projekt-`.org`-Dateien und den gesamten Denote-Zettelkasten und öffnet Treffer direkt im Editor (`emacsclient`).
+
+---
+
+## Die 14 Kern-Schlagwörter (Denote)
+
+Beim Erstellen oder Filtern eines Denote-Zettels stehen folgende 14 Standard-Tags per Mehrfachauswahl (`Tab`) bereit:
+
+| Kategorie | Schlagwörter |
+| :--- | :--- |
+| **Wissen & Struktur** | `konzept`, `wissen`, `referenz`, `anleitung` |
+| **Technik & Systeme** | `architektur`, `system`, `integration`, `sicherheit` |
+| **Arbeit & Reflexion** | `projekt`, `entscheidung`, `review`, `ideen` |
+| **Probleme & Aktionen** | `fehler`, `todo` |
+
+*(Eigene Schlagwörter können zusätzlich jederzeit direkt im Rofi-Prompt eingetippt werden.)*
+
+---
+
+## Installation
+
+### Voraussetzungen
+- `rofi` (Wayland-Fork empfohlen unter Niri, z. B. `rofi-wayland`)
+- `wl-clipboard` (`wl-copy` / `wl-paste`) unter Wayland oder `xclip` unter X11
+- `libnotify` (`notify-send`, optional für Desktop-Benachrichtigungen)
+- `emacs` / `emacsclient` (oder ein anderer `$EDITOR`)
+
+### Einrichten
 ```bash
-git clone https://justaguy.dev/drew/butternotes.git
-cd butternotes && ./install.sh
+git clone git@github.com:cigel-dev/zettelnotes.git ~/Projekte/zettelnotes
+cd ~/Projekte/zettelnotes
+./install.sh
 ```
 
-**Dependencies:**
-- `rofi` - UI (CLI commands work without it)
-- `notify-send` - desktop notifications (optional)
-- `xclip` or `wl-clipboard` - clipboard support (optional)
+Installierte Pfade:
+- Skript: `~/.local/bin/zettelnotes`
+- Rofi-Themes: `~/.config/zettelnotes/theme.rasi` & `quick.rasi`
+- Org-Datenverzeichnis: `~/org/` (`inbox.org`, `projects/`, `denote/`)
 
 ---
 
-## Usage
+## Verwendung (CLI & Rofi)
 
-### Rofi UI
-
-Just run `butternotes` to launch the rofi interface:
-
-```
-butternotes → Main Menu
-  ├── Notes (n)      → view, add, delete, edit
-  │     └── Note     → action menu (replace, copy, delete, edit)
-  ├── Projects (n)   → browse, create, delete
-  │     └── Project  → file browser (add, edit, delete files)
-  ├── Search         → search across everything
-  └── + Quick note   → fast capture
-```
-
-**Note Actions:** Select a note to get an action menu:
-- **Replace** - type new text in rofi (updates timestamp)
-- **Move to project** - move note to a project (or create new project)
-- **Copy to clipboard** - copy note content
-- **Delete** - remove the note
-- **Edit in $EDITOR** - open notes.md in your editor
-
-**Keybinds:**
-| Key | Action |
-|-----|--------|
-| `Enter` | Select / Open |
-| `Alt+a` | Add new (note, project, or file) |
-| `Alt+d` | Delete |
-| `Alt+e` | Edit in $EDITOR |
-| `Esc` | Back / Quit |
-
-### CLI Commands
-
+### Rofi-Oberfläche
 ```bash
-# Notes
-butternotes                      # Launch rofi UI
-butternotes "quick thought"      # Add note directly
-butternotes --quick              # Launcher-style quick-add popup (bind to a key)
-butternotes --quick-clip         # Quick-add pre-filled with clipboard content
-butternotes clip                 # Save clipboard as note (CLI only)
-butternotes list                 # List all notes
-butternotes rm 3                 # Delete note #3
-butternotes edit                 # Open notes.md in $EDITOR
-butternotes undo                 # Undo last action
-butternotes search term          # Search notes and projects
-
-# Projects
-butternotes project              # List all projects
-butternotes project work         # Edit project in $EDITOR
-butternotes project new work     # Create new project
-butternotes project work "note"  # Add note to project
-butternotes project rm work      # Delete project
+zettelnotes                  # Hauptmenü öffnen
+zettelnotes --denote-new     # Direkt neuen Denote-Zettel anlegen
+zettelnotes --quick          # Kompaktes Quick-Note-Popup (Inbox)
+zettelnotes --quick-clip     # Quick-Note mit Inhalt der Zwischenablage
 ```
 
----
+### Tastenkürzel in Rofi
 
-## File Structure
+| Ansicht | Kürzel | Aktion |
+| :--- | :--- | :--- |
+| **Denote-Browser** | `Enter` | Aktionsmenü (Emacs öffnen, Follow-up Todo, Denote-Link kopieren, Löschen) |
+| **Denote-Browser** | `Alt+a` | Neuen Denote-Zettel erstellen |
+| **Denote-Browser** | `Alt+t` | Nach Kern-Schlagwort filtern |
+| **Denote-Browser** | `Alt+d` | Markierten Zettel löschen |
+| **Inbox** | `Alt+a` / `Alt+d` / `Alt+e` | Neue Notiz / Löschen / `inbox.org` im Editor öffnen |
+| **Tag-Auswahl** | `Tab` / `Shift+Enter` | Mehrere Schlagwörter markieren |
 
-butternotes and buttertodo share the same data directory:
-
-```
-~/.butter/
-├── notes.md                 # butternotes
-├── todos.md                 # buttertodo
-└── projects/                # butternotes
-    └── work/                # project directory
-        ├── notes.md
-        └── ideas.md
-```
-
-**Note format** (plain markdown):
-```markdown
-[2025-01-15 09:30:15] Quick thought about something
-[2025-01-15 09:31:22] Another note here
-[2025-01-15 09:32:18] [CLIPBOARD]
-  Pasted content goes here
-  with indentation preserved
-```
-
-**Mobile sync**: Place `~/.butter/` in your cloud folder (Nextcloud, Dropbox, Syncthing) or symlink it.
-
----
-
-## Configuration
-
-Environment variables (set in your shell rc):
-
+### Kommandozeile (CLI)
 ```bash
-# Shared data location (default: ~/.butter)
-export BUTTER_DIR="$HOME/Nextcloud/butter"
+# Denote Zettelkasten
+zettelnotes denote                                 # Rofi-Denote-Browser
+zettelnotes denote new "Niri IPC Architektur" "architektur,system"
+zettelnotes denote list [tag]                      # Alle Zettel (optional nach Tag)
+zettelnotes denote search "emacs"                  # Volltextsuche im Zettelkasten
 
-# Rofi theme (default: ~/.config/butternotes/theme.rasi)
-export BUTTERNOTES_THEME="$HOME/.config/rofi/notes.rasi"
+# Inbox
+zettelnotes add "Kurzer Gedanke"                   # Notiz in inbox.org speichern
+zettelnotes clip                                   # Zwischenablage speichern
+zettelnotes list                                   # Inbox-Notizen anzeigen
+zettelnotes rm 1                                   # Notiz Nr. 1 löschen
+zettelnotes undo                                   # Letzte Löschung/Änderung rückgängig
 
-# Editor (default: $EDITOR or nvim)
-export BUTTER_EDITOR="nvim"
-
-# Terminal for launching editor from rofi (default: x-terminal-emulator)
-export TERMINAL="wezterm"
+# Projekte
+zettelnotes project                                # Projekte auflisten
+zettelnotes project new homelab                    # Neues Projekt anlegen
+zettelnotes project homelab add "Backup prüfen"    # Notiz an notes.org anhängen
 ```
 
-### XDG Base Directory
+---
 
-Data defaults to `~/.butter`. If you prefer XDG compliance, use a symlink or set `BUTTER_DIR`:
+## Integration mit Niri & Emacs
 
+### Beispiel-Keybinds für Niri (`~/.config/niri/config.kdl`)
+```kdl
+binds {
+    Mod+N       { spawn "zettelnotes"; }
+    Mod+Shift+N { spawn "zettelnotes" "--denote-new"; }
+    Mod+Alt+N   { spawn "zettelnotes" "--quick"; }
+}
+```
+
+### Umgebungsvariablen (optional)
 ```bash
-# Symlink option
-mkdir -p ~/.local/state/butter
-ln -s ~/.local/state/butter ~/.butter
-
-# Or set the env var in your shell rc
-export BUTTER_DIR="$HOME/.local/state/butter"
+export ZETTELNOTES_ORG_DIR="\$HOME/org"
+export ZETTELNOTES_DENOTE_DIR="\$HOME/org/denote"
+export ZETTELNOTES_EDITOR="emacsclient -c -n"
 ```
 
 ---
 
-## Theming
+## Lizenz & Credits
 
-Two themes are installed to `~/.config/butternotes/`:
-- `theme.rasi` - main rofi UI theme
-- `quick.rasi` - compact launcher-style theme for `--quick` and `--quick-clip`
-
-Edit either file to match your desktop. `quick.rasi` imports `theme.rasi` so colors stay consistent automatically.
-
-**Recommended keybinds** (add to your WM config):
-```
-butternotes --quick        # quick note popup
-butternotes --quick-clip   # quick note pre-filled with clipboard
-```
-
----
-
-## Troubleshooting
-
-**Rofi not launching:**
-- Install rofi: `sudo apt install rofi` (Debian/Ubuntu)
-- CLI commands still work without rofi
-
-**Clipboard not working:**
-- X11: `sudo apt install xclip`
-- Wayland: `sudo apt install wl-clipboard`
-
-**Notes not saving:**
-- Check `~/.butter/` exists and is writable
-
-**Notifications not showing:**
-- Install libnotify: `sudo apt install libnotify-bin`
-
----
-
-## Related Projects
-
-- [buttertodo](https://justaguy.dev/drew/buttertodo) - Rofi-based todo manager (shares ~/.butter/)
-- [butterbash](https://justaguy.dev/drew/butterbash) - Modular bash configuration
-
----
-
-## License
-
-GPL-2.0 - See [LICENSE](LICENSE) for details.
-
-## Support
-
-<a href="https://www.buymeacoffee.com/justaguylinux" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy me a coffee" /></a>
-
-## Connect
-
-- [YouTube](https://youtube.com/@justaguylinux) — tutorials and guides
-- [Butterforge](https://justaguy.dev/drew) — source code and projects
-- [The Butter Lab](https://lab.justaguylinux.com) — Discourse forum
-- [The Churn](https://justaguylinux.chat) — community chat (Fluxer)
-- [Wiki](https://justaguy.wiki) — documentation and guides
-- [Mastodon](https://fosstodon.org/@justaguylinux) — @justaguylinux@fosstodon.org
-- [Butterbian](https://butterbian.org) — a Debian-based distro
-
----
-
-Made with butter by JustAGuyLinux
+Veröffentlicht unter der **GNU General Public License v2.0 (GPL-2.0)** – siehe [LICENSE](LICENSE).  
+Ursprüngliche Codebasis: [ButterNotes](https://github.com) von Drew (JustAGuyLinux).
