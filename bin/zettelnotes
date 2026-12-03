@@ -405,7 +405,8 @@ rofi_denote() {
                 local z_title=$(denote_parse_title "$selected_file") z_base=$(basename "$selected_file" .org)
                 local z_id="${z_base%%--*}"
                 local action_menu="In Emacs / \$EDITOR öffnen"$'\n'"Follow-up Todo in ZettelTodo"$'\n'"Denote-Link kopieren ([[denote:$z_id][$z_title]])"$'\n'"Dateinamen kopieren"$'\n'"Löschen"$'\n'"---"$'\n'"Zurück"
-                local action=$(printf '%s' "$action_menu" | rofi_menu "Zettel" -mesg "$z_title ($z_id)")
+                local local esc_z="${z_title//&/&amp;}"; esc_z="${esc_z//</&lt;}"; esc_z="${esc_z//>/&gt;}"
+                action=$(printf '%s' "$action_menu" | rofi_menu "Zettel" -mesg "$esc_z ($z_id)")
                 case "$action" in
                     "In Emacs / \$EDITOR öffnen") open_in_editor "$selected_file"; return 1 ;;
                     "Follow-up Todo in ZettelTodo")
@@ -472,7 +473,8 @@ rofi_notes() {
                     local full_note="${notes[$((note_num-1))]}"
                     local clean_note="${full_note# }"
                     local action_menu="In Denote-Zettel umwandeln"$'\n'"An ZettelTodo übergeben"$'\n'"In Projekt verschieben"$'\n'"Ersetzen"$'\n'"In Zwischenablage kopieren"$'\n'"Löschen"$'\n'"In \$EDITOR öffnen"$'\n'"---"$'\n'"Zurück"
-                    local action=$(printf '%s' "$action_menu" | rofi_menu "Inbox #$note_num" -mesg "$clean_note")
+                    local local esc_n="${clean_note//&/&amp;}"; esc_n="${esc_n//</&lt;}"; esc_n="${esc_n//>/&gt;}"
+                    action=$(printf '%s' "$action_menu" | rofi_menu "Inbox #$note_num" -mesg "$esc_n")
                     case "$action" in
                         "In Denote-Zettel umwandeln")
                             if rofi_denote_new_flow "$clean_note" "${clean_note:0:60}"; then
