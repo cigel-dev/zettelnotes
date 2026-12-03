@@ -1,5 +1,6 @@
+@import "~/.config/rofi/themes/noctalia.rasi"
+
 * {
-    bg: #282a36;
     background-color: @bg;
     font: "JetBrainsMono Nerd Font 12";
 }
@@ -13,25 +14,29 @@ window {
     width: 45%;
     transparency: "real";
     orientation: vertical;
-    border-color: #6272a4;
-    border: 3;
-    border-radius: 6;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 10px;
+    padding: 0px;
 }
 
 mainbox {
     children: [inputbar, listview, message];
+    spacing: 0px;
 }
 
 element {
     padding: 4 8;
-    text-color: #FFFFFF;
-    background-color: #282a36;
+    text-color: @fg;
+    background-color: @bg;
     border-radius: 5px;
 }
 
-element.selected {
-    text-color: #1a1a1a;
-    background-color: #bd93f9;
+element.selected,
+element.selected.normal,
+element.alternate.active {
+    text-color: @accent-fg;
+    background-color: @accent;
 }
 
 element-text {
@@ -39,45 +44,24 @@ element-text {
     text-color: inherit;
 }
 
-element.selected.active {
-    background-color: #282a36;
-    text-color: #FFFFFF;
-}
-
-element.alternate.normal {
-    background-color: #282a36;
-    text-color: #FFFFFF;
-}
-
-element.alternate.active {
-    background-color: #bd93f9;
-    text-color: #1a1a1a;
-}
-
-element.selected.normal {
-    background-color: #bd93f9;
-    text-color: #1a1a1a;
-}
-
-element.normal.active {
-    background-color: #282a36;
-    text-color: #FFFFFF;
-}
-
+element.selected.active,
+element.alternate.normal,
+element.normal.active,
 element.normal.normal {
-    background-color: #282a36;
-    text-color: #FFFFFF;
+    background-color: @bg;
+    text-color: @fg;
 }
 
 element.normal.urgent {
-    background-color: #f25d78;
-    text-color: #1a1a1a;
+    background-color: @bg-alt;
+    text-color: @accent;
 }
 
 listview {
     columns: 1;
     lines: 16;
     padding: 8 0;
+    spacing: 2px;
     fixed-height: true;
     fixed-columns: true;
     fixed-lines: true;
@@ -85,29 +69,32 @@ listview {
 }
 
 inputbar {
+    background-color: @bg;
     padding: 10 0 0;
     margin: 0 0 0 0;
 }
 
 entry {
-    text-color: #FFFFFF;
+    text-color: @fg;
     padding: 10 10 0 0;
     margin: 0 -2 0 0;
 }
 
 prompt {
-    text-color: #8be9fd;
+    text-color: @accent;
     padding: 10 6 0 10;
     margin: 0 -2 0 0;
 }
 
 message {
+    background-color: @bg;
     padding: 6 10;
     border: 1px 0 0;
-    border-color: #4fc3f7;
+    border-color: @border;
+    border-radius: 0px;
 }
 
 textbox {
-    text-color: #8be9fd;
+    text-color: @accent;
     background-color: @bg;
 }

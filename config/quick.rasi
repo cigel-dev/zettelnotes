@@ -3,28 +3,31 @@
 window {
     width: 700px;
     location: center;
-    anchor: center;
-    padding: 4px;
-    border: 3px;
-    border-color: #bd93f9;
-}
-
-mainbox {
-    children: [inputbar];
-    padding: 4px;
-}
-
-inputbar {
-    padding: 8px 10px;
-}
-
-entry {
-    padding: 8px 10px 8px 0;
-    text-color: #FFFFFF;
-}
-
-prompt {
-    padding: 8px 8px 8px 10px;
-}
-
-listview { lines: 0; }
+        anchor: center;
+        padding: 4px;
+        border: 2px;
+        border-color: @accent;
+    }
+    
+    mainbox {
+        children: [inputbar];
+        padding: 4px;
+    }
+    
+    inputbar {
+        background-color: @bg-alt;
+        border-radius: 6px;
+        padding: 8px 10px;
+    }
+    
+    entry {
+        padding: 8px 10px 8px 0;
+        text-color: @fg;
+    }
+    
+    prompt {
+        padding: 8px 8px 8px 10px;
+        text-color: @accent;
+    }
+    
+    listview { lines: 0; }
