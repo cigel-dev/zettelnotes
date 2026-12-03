@@ -5,8 +5,8 @@ window {
     location: center;
     anchor: center;
     padding: 4px;
-    border: 2px;
-    border-color: #b3e5fc;
+    border: 3px;
+    border-color: #bd93f9;
 }
 
 mainbox {

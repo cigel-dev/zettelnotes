@@ -1,5 +1,5 @@
 * {
-    bg: #00141d;
+    bg: #282a36;
     background-color: @bg;
     font: "JetBrainsMono Nerd Font 12";
 }
@@ -13,8 +13,9 @@ window {
     width: 45%;
     transparency: "real";
     orientation: vertical;
-    border-color: #4fc3f7;
-    border-radius: 10px;
+    border-color: #6272a4;
+    border: 3;
+    border-radius: 6;
 }
 
 mainbox {
@@ -24,13 +25,13 @@ mainbox {
 element {
     padding: 4 8;
     text-color: #FFFFFF;
-    background-color: #00141d;
+    background-color: #282a36;
     border-radius: 5px;
 }
 
 element.selected {
     text-color: #1a1a1a;
-    background-color: #b3e5fc;
+    background-color: #bd93f9;
 }
 
 element-text {
@@ -39,32 +40,32 @@ element-text {
 }
 
 element.selected.active {
-    background-color: #00141d;
+    background-color: #282a36;
     text-color: #FFFFFF;
 }
 
 element.alternate.normal {
-    background-color: #00141d;
+    background-color: #282a36;
     text-color: #FFFFFF;
 }
 
 element.alternate.active {
-    background-color: #b3e5fc;
+    background-color: #bd93f9;
     text-color: #1a1a1a;
 }
 
 element.selected.normal {
-    background-color: #b3e5fc;
+    background-color: #bd93f9;
     text-color: #1a1a1a;
 }
 
 element.normal.active {
-    background-color: #00141d;
+    background-color: #282a36;
     text-color: #FFFFFF;
 }
 
 element.normal.normal {
-    background-color: #00141d;
+    background-color: #282a36;
     text-color: #FFFFFF;
 }
 
@@ -95,7 +96,7 @@ entry {
 }
 
 prompt {
-    text-color: #78a9ff;
+    text-color: #8be9fd;
     padding: 10 6 0 10;
     margin: 0 -2 0 0;
 }
@@ -107,6 +108,6 @@ message {
 }
 
 textbox {
-    text-color: #78a9ff;
+    text-color: #8be9fd;
     background-color: @bg;
 }
