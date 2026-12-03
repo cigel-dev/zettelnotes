@@ -6,7 +6,7 @@ ORG_DIR="${ZETTELNOTES_ORG_DIR:-${BUTTER_DIR:-$HOME/org}}"
 NOTES_FILE="$ORG_DIR/inbox.org"
 PROJECTS_DIR="$ORG_DIR/projects"
 DENOTE_DIR="${ZETTELNOTES_DENOTE_DIR:-$ORG_DIR/denote}"
-TODO_FILE="${ZETTELNOTES_TODO_FILE:-${BUTTERTODO_FILE:-$ORG_DIR/todo.org}}"
+TODO_FILE="${ZETTELNOTES_TODO_FILE:-${ZETTELTODO_FILE:-$ORG_DIR/todo.org}}"
 
 ROFI_THEME="${ZETTELNOTES_THEME:-$HOME/.config/zettelnotes/theme.rasi}"
 QUICK_THEME="${ZETTELNOTES_QUICK_THEME:-$HOME/.config/zettelnotes/quick.rasi}"
@@ -315,19 +315,19 @@ project_add_note() {
 }
 
 
-send_to_buttertodo() {
+send_to_zetteltodo() {
     local task_text="$1"
-    if ! command -v buttertodo &>/dev/null; then
-        notify "Fehler" "buttertodo nicht im PATH gefunden"
+    if ! command -v zetteltodo &>/dev/null; then
+        notify "Fehler" "zetteltodo nicht im PATH gefunden"
         return 1
     fi
     local due_in
     due_in=$(echo "" | rofi_menu "Fällig (z.B. tomorrow, friday 17:00 – leer = ohne)")
     [[ $? -eq 1 ]] && return 1
     if [[ -n "$due_in" ]]; then
-        buttertodo add "$task_text" --due "$due_in" >/dev/null
+        zetteltodo add "$task_text" --due "$due_in" >/dev/null
     else
-        buttertodo add "$task_text" >/dev/null
+        zetteltodo add "$task_text" >/dev/null
     fi
 }
 
@@ -404,14 +404,14 @@ rofi_denote() {
                 fi
                 local z_title=$(denote_parse_title "$selected_file") z_base=$(basename "$selected_file" .org)
                 local z_id="${z_base%%--*}"
-                local action_menu="In Emacs / \$EDITOR öffnen"$'\n'"Follow-up Todo in ButterTodo"$'\n'"Denote-Link kopieren ([[denote:$z_id][$z_title]])"$'\n'"Dateinamen kopieren"$'\n'"Löschen"$'\n'"---"$'\n'"Zurück"
+                local action_menu="In Emacs / \$EDITOR öffnen"$'\n'"Follow-up Todo in ZettelTodo"$'\n'"Denote-Link kopieren ([[denote:$z_id][$z_title]])"$'\n'"Dateinamen kopieren"$'\n'"Löschen"$'\n'"---"$'\n'"Zurück"
                 local action=$(printf '%s' "$action_menu" | rofi_menu "Zettel" -mesg "$z_title ($z_id)")
                 case "$action" in
                     "In Emacs / \$EDITOR öffnen") open_in_editor "$selected_file"; return 1 ;;
-                    "Follow-up Todo in ButterTodo")
+                    "Follow-up Todo in ZettelTodo")
                         local todo_txt
                         todo_txt=$(echo "" | rofi_menu "Aufgabe" -filter "[[denote:$z_id][$z_title]]: ")
-                        [[ -n "$todo_txt" ]] && send_to_buttertodo "$todo_txt"
+                        [[ -n "$todo_txt" ]] && send_to_zetteltodo "$todo_txt"
                         ;;
                     "Denote-Link kopieren"*) copy_to_clipboard "[[denote:$z_id][$z_title]]" "Denote-Link" ;;
                     "Dateinamen kopieren") copy_to_clipboard "$(basename "$selected_file")" "Dateiname" ;;
@@ -471,7 +471,7 @@ rofi_notes() {
                 else
                     local full_note="${notes[$((note_num-1))]}"
                     local clean_note="${full_note# }"
-                    local action_menu="In Denote-Zettel umwandeln"$'\n'"An ButterTodo übergeben"$'\n'"In Projekt verschieben"$'\n'"Ersetzen"$'\n'"In Zwischenablage kopieren"$'\n'"Löschen"$'\n'"In \$EDITOR öffnen"$'\n'"---"$'\n'"Zurück"
+                    local action_menu="In Denote-Zettel umwandeln"$'\n'"An ZettelTodo übergeben"$'\n'"In Projekt verschieben"$'\n'"Ersetzen"$'\n'"In Zwischenablage kopieren"$'\n'"Löschen"$'\n'"In \$EDITOR öffnen"$'\n'"---"$'\n'"Zurück"
                     local action=$(printf '%s' "$action_menu" | rofi_menu "Inbox #$note_num" -mesg "$clean_note")
                     case "$action" in
                         "In Denote-Zettel umwandeln")
@@ -480,8 +480,8 @@ rofi_notes() {
                                 return 1
                             fi
                             ;;
-                        "An ButterTodo übergeben")
-                            if send_to_buttertodo "$clean_note"; then
+                        "An ZettelTodo übergeben")
+                            if send_to_zetteltodo "$clean_note"; then
                                 note_delete "$note_num" "silent"
                             fi
                             ;;
@@ -665,7 +665,7 @@ rofi_main() {
         local menu="Denote Zettelkasten <span color='#78a9ff'>($denote_count)</span>"$'\n'
         menu+="Inbox <span color='#78a9ff'>($note_count)</span>"$'\n'
         menu+="Projekte <span color='#78a9ff'>($proj_count)</span>"$'\n'
-        menu+="Aufgaben (ButterTodo) <span color='#78a9ff'>($todo_count)</span>"$'\n'
+        menu+="Aufgaben (ZettelTodo) <span color='#78a9ff'>($todo_count)</span>"$'\n'
         menu+="Suche"$'\n'"---"$'\n'"+ Neuer Denote-Zettel"$'\n'"+ Quick Note (Inbox)"
 
         local choice=$(printf '%s' "$menu" | rofi_menu "ZettelNotes")
@@ -676,7 +676,7 @@ rofi_main() {
             "Denote Zettelkasten"*) rofi_denote || break ;;
             "Inbox"*) rofi_notes || break ;;
             "Projekte"*) rofi_projects || break ;;
-            "Aufgaben (ButterTodo)"*) command -v buttertodo &>/dev/null && buttertodo ;;
+            "Aufgaben (ZettelTodo)"*) command -v zetteltodo &>/dev/null && zetteltodo ;;
             "Suche") rofi_search ;;
             "+ Neuer Denote-Zettel") rofi_denote_new_flow && break ;;
             "+ Quick Note (Inbox)")
