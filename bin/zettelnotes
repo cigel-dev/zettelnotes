@@ -1,0 +1,721 @@
+#!/bin/bash
+# zettelnotes - Rofi-based Org-mode, Project & Denote Zettelkasten manager
+# Based on ButterNotes (GPL-2.0) by Drew / JustAGuyLinux
+
+ORG_DIR="${ZETTELNOTES_ORG_DIR:-${BUTTER_DIR:-$HOME/org}}"
+NOTES_FILE="$ORG_DIR/inbox.org"
+PROJECTS_DIR="$ORG_DIR/projects"
+DENOTE_DIR="${ZETTELNOTES_DENOTE_DIR:-$ORG_DIR/denote}"
+
+ROFI_THEME="${ZETTELNOTES_THEME:-$HOME/.config/zettelnotes/theme.rasi}"
+QUICK_THEME="${ZETTELNOTES_QUICK_THEME:-$HOME/.config/zettelnotes/quick.rasi}"
+BACKUP_FILE="$NOTES_FILE.bak"
+EDITOR="${ZETTELNOTES_EDITOR:-${BUTTER_EDITOR:-${EDITOR:-nvim}}}"
+TERMINAL="${TERMINAL:-x-terminal-emulator}"
+
+DENOTE_CORE_TAGS=(
+    "anleitung" "architektur" "entscheidung" "fehler" "ideen"
+    "integration" "konzept" "projekt" "referenz" "review"
+    "sicherheit" "system" "todo" "wissen"
+)
+
+write_org_scaffold() {
+    local file="$1" title="$2"
+    cat <<EOT > "$file"
+#+title: $title
+#+date: $(date '+[%Y-%m-%d %a]')
+
+* Übersicht
+
+* Aufgaben
+** TODO 
+
+* Notizen
+EOT
+}
+
+open_in_editor() {
+    local file="$1"
+    if [[ "$EDITOR" == *emacs* ]]; then
+        $EDITOR "$file" &
+    elif [[ -t 0 ]]; then
+        $EDITOR "$file"
+    else
+        $TERMINAL -e $EDITOR "$file" &
+    fi
+}
+
+init() {
+    mkdir -p "$ORG_DIR" "$PROJECTS_DIR" "$DENOTE_DIR"
+    touch "$NOTES_FILE"
+    if [[ ! -f "$ROFI_THEME" && -f "$HOME/.config/butternotes/theme.rasi" ]]; then
+        mkdir -p "$(dirname "$ROFI_THEME")"
+        cp "$HOME/.config/butternotes/theme.rasi" "$ROFI_THEME"
+    fi
+    if [[ ! -f "$QUICK_THEME" && -f "$HOME/.config/butternotes/quick.rasi" ]]; then
+        mkdir -p "$(dirname "$QUICK_THEME")"
+        cp "$HOME/.config/butternotes/quick.rasi" "$QUICK_THEME"
+    fi
+}
+
+cleanup() { rm -f /tmp/zettelnotes_$$_*; }
+trap cleanup EXIT
+
+notify() { command -v notify-send &>/dev/null && notify-send "ZettelNotes" "$1: $2" 2>/dev/null; }
+
+rofi_menu() {
+    local theme_arg=""
+    [[ -f "$ROFI_THEME" ]] && theme_arg="-theme $ROFI_THEME"
+    rofi -dmenu -p "$1" -i -markup-rows $theme_arg "${@:2}"
+}
+
+copy_to_clipboard() {
+    local text="$1" label="${2:-Text}"
+    if [[ -n "$WAYLAND_DISPLAY" ]] && command -v wl-copy &>/dev/null; then
+        printf '%s' "$text" | wl-copy && notify "Kopiert" "$label"
+    elif [[ -n "$DISPLAY" ]] && command -v xclip &>/dev/null; then
+        printf '%s' "$text" | xclip -selection clipboard && notify "Kopiert" "$label"
+    elif command -v xsel &>/dev/null; then
+        printf '%s' "$text" | xsel --clipboard --input && notify "Kopiert" "$label"
+    else
+        notify "Fehler" "Kein Clipboard-Tool gefunden"
+    fi
+}
+
+get_clipboard() {
+    if [[ -n "$WAYLAND_DISPLAY" ]] && command -v wl-paste &>/dev/null; then
+        wl-paste -t text 2>/dev/null || wl-paste -n 2>/dev/null
+    elif [[ -n "$DISPLAY" ]] && command -v xclip &>/dev/null; then
+        xclip -selection clipboard -o 2>/dev/null
+    elif command -v xsel &>/dev/null; then
+        xsel --clipboard --output 2>/dev/null
+    fi
+}
+
+rofi_quick_add() {
+    local text
+    text=$(echo "" | rofi -dmenu -p "Quick Note:" -theme "$QUICK_THEME")
+    [[ -n "$text" ]] && note_add "$text"
+}
+
+rofi_quick_clip() {
+    local clip single_line text
+    clip=$(get_clipboard)
+    [[ -z "${clip//[$'\t\r\n ']/}" ]] && { notify "Fehler" "Zwischenablage leer"; return 1; }
+    single_line="${clip//$'\n'/ }"
+    [[ ${#single_line} -gt 500 ]] && single_line="${single_line:0:500}..."
+    text=$(echo "" | rofi -dmenu -p "Quick Note:" -theme "$QUICK_THEME" -filter "$single_line")
+    [[ -n "$text" ]] && note_add "$text"
+}
+
+slugify_title() {
+    local str="$1"
+    str="${str//ä/ae}"; str="${str//Ä/ae}"
+    str="${str//ö/oe}"; str="${str//Ö/oe}"
+    str="${str//ü/ue}"; str="${str//Ü/ue}"
+    str="${str//ß/ss}"
+    echo "$str" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//; s/-+/-/g'
+}
+
+normalize_tags() {
+    local raw="$1"
+    raw="${raw//ä/ae}"; raw="${raw//Ä/ae}"
+    raw="${raw//ö/oe}"; raw="${raw//Ö/oe}"
+    raw="${raw//ü/ue}"; raw="${raw//Ü/ue}"
+    raw="${raw//ß/ss}"
+    echo "$raw" | tr '[:upper:]' '[:lower:]' | tr ',: ' '\n' | sed -E 's/[^a-z0-9_-]+//g' | grep -v '^$' | sort -u | paste -sd '_' -
+}
+
+denote_create() {
+    local title="$1" raw_tags="$2" initial_body="$3"
+    [[ -z "$title" ]] && { echo "Verwendung: zettelnotes denote new \"Titel\" [tags]"; return 1; }
+
+    local id
+    id=$(date '+%Y%m%dT%H%M%S')
+    while compgen -G "$DENOTE_DIR/${id}*" > /dev/null; do
+        sleep 1
+        id=$(date '+%Y%m%dT%H%M%S')
+    done
+
+    local slug norm_tags tag_suffix="" filetags_line="#+filetags:   "
+    slug=$(slugify_title "$title")
+    [[ -z "$slug" ]] && slug="notiz"
+    norm_tags=$(normalize_tags "$raw_tags")
+    if [[ -n "$norm_tags" ]]; then
+        tag_suffix="__${norm_tags}"
+        filetags_line="#+filetags:   :${norm_tags//_/:}:"
+    fi
+
+    local filepath="$DENOTE_DIR/${id}--${slug}${tag_suffix}.org"
+    cat <<EOT > "$filepath"
+#+title:      $title
+#+date:       $(date '+[%Y-%m-%d %a %H:%M]')
+$filetags_line
+#+identifier: $id
+
+EOT
+    [[ -n "$initial_body" ]] && printf '%s\n' "$initial_body" >> "$filepath"
+    echo "$filepath"
+}
+
+denote_select_tags() {
+    local prompt="${1:-Schlagwörter (Tab = Mehrfachauswahl)}"
+    local menu="" selected code
+    for tag in "${DENOTE_CORE_TAGS[@]}"; do menu+="$tag"$'\n'; done
+    selected=$(printf '%s' "$menu" | rofi_menu "$prompt" -multi-select \
+        -mesg "Tab/Shift+Enter: Tag wählen | Freitext für eigene Tags | Enter: Weiter")
+    code=$?
+    [[ $code -eq 1 ]] && return 1
+    echo "$selected" | paste -sd ',' -
+}
+
+denote_parse_title() {
+    local file="$1" title
+    title=$(grep -m1 -i '^#+title:' "$file" 2>/dev/null | sed -E 's/^#\+title:[[:space:]]*//I')
+    if [[ -z "$title" ]]; then
+        local base=$(basename "$file" .org)
+        title="${base#*--}"; title="${title%%__*}"; title="${title//-/ }"
+    fi
+    echo "$title"
+}
+
+denote_list() {
+    local filter_tag="${1:-}" found=0
+    while IFS= read -r f; do
+        [[ -f "$f" ]] || continue
+        local base=$(basename "$f" .org) id="${base%%--*}" tags=""
+        [[ "$base" == *__* ]] && tags="${base#*__}"
+        [[ -n "$filter_tag" && "_${tags}_" != *"_${filter_tag}_"* ]] && continue
+        ((found++))
+        local title=$(denote_parse_title "$f") tag_disp=""
+        [[ -n "$tags" ]] && tag_disp="  :${tags//_/:}:"
+        printf '%s | %s%s\n' "$id" "$title" "$tag_disp"
+    done < <(find "$DENOTE_DIR" -maxdepth 1 -name "*.org" 2>/dev/null | sort -r)
+    [[ $found -eq 0 ]] && echo "Keine Denote-Zettel gefunden."
+}
+
+denote_search() {
+    [[ -z "$1" ]] && { echo "Verwendung: zettelnotes denote search <begriff>"; return 1; }
+    grep -rn -i "$1" "$DENOTE_DIR"/*.org 2>/dev/null || echo "Keine Treffer."
+}
+
+note_add() {
+    local text="$*"
+    [[ -z "$text" ]] && return 1
+    cp "$NOTES_FILE" "$BACKUP_FILE" 2>/dev/null
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $text" >> "$NOTES_FILE"
+    echo "Added: $text"
+    notify "Inbox" "$text"
+}
+
+note_add_clipboard() {
+    local clip_content single_line
+    clip_content=$(get_clipboard)
+    [[ -z "${clip_content//[$'\t\r\n ']/}" ]] && { echo "Clipboard empty"; notify "Fehler" "Zwischenablage leer"; return 1; }
+    [[ ${#clip_content} -gt 102400 ]] && { echo "Clipboard too large"; return 1; }
+    cp "$NOTES_FILE" "$BACKUP_FILE" 2>/dev/null
+    single_line="${clip_content//$'\n'/ }"
+    [[ ${#single_line} -gt 500 ]] && single_line="${single_line:0:500}..."
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $single_line" >> "$NOTES_FILE"
+    echo "Added clipboard content"
+    notify "Inbox" "Zwischenablage gespeichert"
+}
+
+note_list() {
+    [[ ! -s "$NOTES_FILE" ]] && { echo "Keine Inbox-Notizen"; return; }
+    local count=0
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^\[([0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2})\] ]]; then
+            ((count++))
+            echo "$count. $line"
+        fi
+    done < "$NOTES_FILE"
+    [[ $count -eq 0 ]] && echo "Keine Inbox-Notizen"
+}
+
+note_delete() {
+    local num="$1" silent="${2:-}" total
+    [[ -z "$num" ]] && { echo "Verwendung: zettelnotes rm <nummer>"; return 1; }
+    total=$(grep -c '^\[' "$NOTES_FILE" 2>/dev/null) || total=0
+    [[ "$num" -lt 1 || "$num" -gt "$total" ]] && { echo "Ungültige Notiznummer (1-$total)"; return 1; }
+
+    cp "$NOTES_FILE" "$BACKUP_FILE"
+    awk -v n="$num" '
+        /^\[/ { count++; if (count == n) { skip = 1; next } skip = 0 }
+        /^  / && skip { next }
+        !skip { print }
+    ' "$NOTES_FILE" > /tmp/zettelnotes_$$_del
+    mv /tmp/zettelnotes_$$_del "$NOTES_FILE"
+
+    if [[ -z "$silent" ]]; then
+        echo "Deleted note $num"
+        notify "Gelöscht" "Inbox-Notiz $num"
+    fi
+}
+
+note_search() {
+    [[ -z "$1" ]] && { echo "Verwendung: zettelnotes search <begriff>"; return 1; }
+    grep -i "$1" "$NOTES_FILE" 2>/dev/null || echo "Keine Treffer"
+}
+
+undo() {
+    [[ ! -f "$BACKUP_FILE" ]] && { echo "Nichts rückgängig zu machen"; return 1; }
+    mv "$BACKUP_FILE" "$NOTES_FILE"
+    echo "Undone"
+    notify "Rückgängig" "Inbox wiederhergestellt"
+}
+
+project_list() {
+    local output=""
+    for dir in "$PROJECTS_DIR"/*/; do
+        [[ -d "$dir" ]] || continue
+        local name=$(basename "$dir") notes_file="$dir/notes.org" count=0
+        [[ -f "$notes_file" ]] && count=$(grep -c '^\[' "$notes_file" 2>/dev/null) || count=0
+        local file_count=$(find "$dir" -name "*.org" 2>/dev/null | wc -l)
+        output+="$name ($count notes, $file_count files)"$'\n'
+    done
+    [[ -n "$output" ]] && echo "$output" | sort || echo "Keine Projekte"
+}
+
+project_create() {
+    local name="$1"
+    [[ -z "$name" ]] && { echo "Verwendung: zettelnotes project new <name>"; return 1; }
+    local dir="$PROJECTS_DIR/$name"
+    [[ -d "$dir" ]] && { echo "Projekt '$name' existiert bereits"; return 1; }
+    mkdir -p "$dir"
+    write_org_scaffold "$dir/notes.org" "$name"
+    echo "Created: $name"
+    notify "Projekt erstellt" "$name"
+}
+
+project_delete() {
+    local name="$1"
+    [[ -z "$name" ]] && { echo "Verwendung: zettelnotes project rm <name>"; return 1; }
+    local dir="$PROJECTS_DIR/$name"
+    [[ ! -d "$dir" ]] && { echo "Projekt '$name' nicht gefunden"; return 1; }
+    rm -r "$dir"
+    echo "Deleted: $name"
+    notify "Projekt gelöscht" "$name"
+}
+
+project_add_note() {
+    local name="$1"; shift; local text="$*"
+    [[ -z "$name" ]] && { echo "Verwendung: zettelnotes project <name> add <text>"; return 1; }
+    local dir="$PROJECTS_DIR/$name" file="$dir/notes.org"
+    if [[ ! -d "$dir" ]]; then
+        mkdir -p "$dir"
+        write_org_scaffold "$file" "$name"
+    fi
+    if [[ -n "$text" ]]; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] $text" >> "$file"
+        echo "Added to $name: $text"
+        notify "Projekt $name" "$text"
+    fi
+}
+
+rofi_denote_new_flow() {
+    local prefill_body="${1:-}" suggested_title="${2:-}" title tags new_file
+    title=$(echo "" | rofi_menu "Denote-Titel" -filter "$suggested_title")
+    [[ -z "$title" ]] && return 1
+    tags=$(denote_select_tags "Schlagwörter für: $title") || return 1
+    new_file=$(denote_create "$title" "$tags" "$prefill_body")
+    if [[ -n "$new_file" && -f "$new_file" ]]; then
+        notify "Denote-Zettel erstellt" "$(basename "$new_file")"
+        open_in_editor "$new_file"
+        return 0
+    fi
+    return 1
+}
+
+rofi_denote() {
+    local active_tag=""
+    while true; do
+        local menu="" files=() num=0
+        while IFS= read -r f; do
+            [[ -f "$f" ]] || continue
+            local base=$(basename "$f" .org) id="${base%%--*}" tags=""
+            [[ "$base" == *__* ]] && tags="${base#*__}"
+            [[ -n "$active_tag" && "_${tags}_" != *"_${active_tag}_"* ]] && continue
+            ((num++)); files+=("$f")
+            local title=$(denote_parse_title "$f")
+            local esc="${title//&/&amp;}"; esc="${esc//</&lt;}"; esc="${esc//>/&gt;}"
+            local date_fmt="${id:0:4}-${id:4:2}-${id:6:2}" tag_markup=""
+            [[ -n "$tags" ]] && tag_markup=" <span color='#4fc3f7'>:${tags//_/:}:</span>"
+            menu+="$num. <span color='#78a9ff'>[$date_fmt]</span> $esc$tag_markup"$'\n'
+        done < <(find "$DENOTE_DIR" -maxdepth 1 -name "*.org" 2>/dev/null | sort -r)
+
+        [[ $num -eq 0 ]] && menu="(keine Denote-Zettel)"$'\n'
+        menu+="---"$'\n'"+ Neuer Denote-Zettel"$'\n'
+        [[ -n "$active_tag" ]] && menu+="× Tag-Filter aufheben (:$active_tag:)"$'\n' || menu+="# Nach Kern-Schlagwort filtern"$'\n'
+
+        local header_msg="Enter: Aktionen | Alt+a: Neu | Alt+t: Tag-Filter | Alt+d: Löschen"
+        [[ -n "$active_tag" ]] && header_msg="Filter: :$active_tag: | $header_msg"
+
+        local choice code
+        choice=$(printf '%s' "$menu" | rofi_menu "Denote ($num)" -mesg "$header_msg" \
+            -kb-custom-1 "Alt+a" -kb-custom-2 "Alt+t" -kb-custom-3 "Alt+d")
+        code=$?
+        [[ $code -eq 1 ]] && break
+
+        if [[ $code -eq 10 ]]; then
+            rofi_denote_new_flow && return 1
+            continue
+        fi
+        if [[ $code -eq 11 ]]; then
+            local tag_choice
+            tag_choice=$(printf '%s\n' "Alle anzeigen" "${DENOTE_CORE_TAGS[@]}" | rofi_menu "Tag-Filter")
+            [[ "$tag_choice" == "Alle anzeigen" ]] && active_tag="" || [[ -n "$tag_choice" ]] && active_tag="$tag_choice"
+            continue
+        fi
+
+        case "$choice" in
+            "---"|"(keine Denote-Zettel)") continue ;;
+            "+ Neuer Denote-Zettel") rofi_denote_new_flow && return 1 ;;
+            "× Tag-Filter aufheben"*) active_tag="" ;;
+            "# Nach Kern-Schlagwort filtern")
+                local tag_choice
+                tag_choice=$(printf '%s\n' "${DENOTE_CORE_TAGS[@]}" | rofi_menu "Tag-Filter")
+                [[ -n "$tag_choice" ]] && active_tag="$tag_choice"
+                ;;
+            [0-9]*)
+                local idx="${choice%%.*}" selected_file="${files[$((idx-1))]}"
+                [[ -z "$selected_file" || ! -f "$selected_file" ]] && continue
+                if [[ $code -eq 12 ]]; then
+                    rm "$selected_file" && notify "Gelöscht" "$(basename "$selected_file")"
+                    continue
+                fi
+                local z_title=$(denote_parse_title "$selected_file") z_base=$(basename "$selected_file" .org)
+                local z_id="${z_base%%--*}"
+                local action_menu="In Emacs / \$EDITOR öffnen"$'\n'"Denote-Link kopieren ([[denote:$z_id][$z_title]])"$'\n'"Dateinamen kopieren"$'\n'"Löschen"$'\n'"---"$'\n'"Zurück"
+                local action=$(printf '%s' "$action_menu" | rofi_menu "Zettel" -mesg "$z_title ($z_id)")
+                case "$action" in
+                    "In Emacs / \$EDITOR öffnen") open_in_editor "$selected_file"; return 1 ;;
+                    "Denote-Link kopieren"*) copy_to_clipboard "[[denote:$z_id][$z_title]]" "Denote-Link" ;;
+                    "Dateinamen kopieren") copy_to_clipboard "$(basename "$selected_file")" "Dateiname" ;;
+                    "Löschen") rm "$selected_file" && notify "Gelöscht" "$(basename "$selected_file")" ;;
+                esac
+                ;;
+        esac
+    done
+}
+
+rofi_notes() {
+    while true; do
+        local menu="" notes=() num=0
+        while IFS= read -r line; do
+            if [[ "$line" =~ ^\[([0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2})\](.+) ]]; then
+                ((num++))
+                local ts="${BASH_REMATCH[1]}" text="${BASH_REMATCH[2]}"
+                notes+=("$text")
+                local date_only="${ts%% *}"
+                local esc="${text//&/&amp;}"; esc="${esc//</&lt;}"; esc="${esc//>/&gt;}"
+                menu+="$num. <span color='#78a9ff'>[$date_only]</span>$esc"$'\n'
+            fi
+        done < "$NOTES_FILE"
+
+        [[ $num -eq 0 ]] && menu="(keine Inbox-Notizen)"$'\n'
+        menu+="---"$'\n'"+ Quick Note"$'\n'"e inbox.org bearbeiten"$'\n'"? Rückgängig"
+
+        local choice code
+        choice=$(printf '%s' "$menu" | rofi_menu "Inbox" \
+            -mesg "Alt+a: Neu | Alt+d: Löschen | Alt+e: Editor" \
+            -kb-custom-1 "Alt+a" -kb-custom-2 "Alt+d" -kb-custom-3 "Alt+e")
+        code=$?
+        [[ $code -eq 1 ]] && break
+
+        if [[ $code -eq 10 ]]; then
+            local new=$(echo "" | rofi_menu "Inbox-Notiz")
+            [[ -n "$new" ]] && note_add "$new"
+            continue
+        fi
+        if [[ $code -eq 12 ]]; then
+            open_in_editor "$NOTES_FILE"
+            return 1
+        fi
+
+        case "$choice" in
+            "---"|"(keine Inbox-Notizen)") continue ;;
+            "+ Quick Note")
+                local new=$(echo "" | rofi_menu "Inbox-Notiz")
+                [[ -n "$new" ]] && note_add "$new"
+                ;;
+            "e inbox.org bearbeiten") open_in_editor "$NOTES_FILE"; return 1 ;;
+            "? Rückgängig") undo ;;
+            [0-9]*)
+                local note_num="${choice%%.*}"
+                if [[ $code -eq 11 ]]; then
+                    note_delete "$note_num"
+                else
+                    local full_note="${notes[$((note_num-1))]}"
+                    local clean_note="${full_note# }"
+                    local action_menu="In Denote-Zettel umwandeln"$'\n'"In Projekt verschieben"$'\n'"Ersetzen"$'\n'"In Zwischenablage kopieren"$'\n'"Löschen"$'\n'"In \$EDITOR öffnen"$'\n'"---"$'\n'"Zurück"
+                    local action=$(printf '%s' "$action_menu" | rofi_menu "Inbox #$note_num" -mesg "$clean_note")
+                    case "$action" in
+                        "In Denote-Zettel umwandeln")
+                            if rofi_denote_new_flow "$clean_note" "${clean_note:0:60}"; then
+                                note_delete "$note_num" "silent"
+                                return 1
+                            fi
+                            ;;
+                        "In Projekt verschieben")
+                            local proj_menu=""
+                            for dir in "$PROJECTS_DIR"/*/; do
+                                [[ -d "$dir" ]] && proj_menu+="$(basename "$dir")"$'\n'
+                            done
+                            proj_menu+="---"$'\n'"+ Neues Projekt"
+                            local proj_choice=$(printf '%s' "$proj_menu" | rofi_menu "Verschieben nach")
+                            [[ -z "$proj_choice" || "$proj_choice" == "---" ]] && continue
+                            local target_proj="$proj_choice"
+                            if [[ "$proj_choice" == "+ Neues Projekt" ]]; then
+                                target_proj=$(echo "" | rofi_menu "Projektname")
+                                [[ -z "$target_proj" ]] && continue
+                                mkdir -p "$PROJECTS_DIR/$target_proj"
+                                write_org_scaffold "$PROJECTS_DIR/$target_proj/notes.org" "$target_proj"
+                            fi
+                            echo "- [$(date '+%Y-%m-%d %H:%M')] $clean_note" >> "$PROJECTS_DIR/$target_proj/notes.org"
+                            note_delete "$note_num" "silent"
+                            notify "Verschoben" "nach $target_proj/notes.org"
+                            ;;
+                        "Ersetzen")
+                            local new_text=$(echo "" | rofi_menu "Ersetzen durch" -filter "$clean_note")
+                            if [[ -n "$new_text" ]]; then
+                                cp "$NOTES_FILE" "$BACKUP_FILE"
+                                local new_ts="[$(date '+%Y-%m-%d %H:%M:%S')]"
+                                awk -v n="$note_num" -v new="$new_ts $new_text" '
+                                    /^\[/ { count++; if (count == n) { print new; next } }
+                                    { print }
+                                ' "$NOTES_FILE" > /tmp/zettelnotes_$$_replace
+                                mv /tmp/zettelnotes_$$_replace "$NOTES_FILE"
+                                notify "Aktualisiert" "Inbox-Notiz $note_num"
+                            fi
+                            ;;
+                        "In Zwischenablage kopieren") copy_to_clipboard "$clean_note" "Inbox-Notiz $note_num" ;;
+                        "Löschen") note_delete "$note_num" ;;
+                        "In \$EDITOR öffnen") open_in_editor "$NOTES_FILE"; return 1 ;;
+                    esac
+                fi
+                ;;
+        esac
+    done
+}
+
+rofi_project_files() {
+    local proj_name="$1" proj_dir="$PROJECTS_DIR/$proj_name"
+    while true; do
+        local menu="" files=()
+        while IFS= read -r -d '' f; do
+            local fname=$(basename "$f") line_count=$(wc -l < "$f" 2>/dev/null || echo 0)
+            files+=("$fname")
+            menu+="$fname <span color='#78a9ff'>($line_count Zeilen)</span>"$'\n'
+        done < <(find "$proj_dir" -maxdepth 1 -name "*.org" -print0 2>/dev/null | sort -z)
+
+        [[ ${#files[@]} -eq 0 ]] && menu="(keine .org-Dateien)"$'\n'
+        menu+="---"$'\n'"+ Neue Datei (.org)"$'\n'".. Zurück"
+
+        local choice code
+        choice=$(printf '%s' "$menu" | rofi_menu "$proj_name" \
+            -mesg "Enter/Alt+e: Öffnen | Alt+d: Löschen | Alt+a: Neue Datei" \
+            -kb-custom-1 "Alt+d" -kb-custom-2 "Alt+a" -kb-custom-3 "Alt+e")
+        code=$?
+        [[ $code -eq 1 ]] && break
+
+        if [[ $code -eq 11 || "$choice" == "+ Neue Datei (.org)" ]]; then
+            local new_name=$(echo "" | rofi_menu "Dateiname (.org wird ergänzt)")
+            if [[ -n "$new_name" ]]; then
+                [[ "$new_name" != *.org ]] && new_name="${new_name}.org"
+                local new_file="$proj_dir/$new_name"
+                [[ ! -f "$new_file" ]] && write_org_scaffold "$new_file" "${new_name%.org}" && notify "Erstellt" "$new_name"
+                open_in_editor "$new_file"
+                return 1
+            fi
+            continue
+        fi
+
+        case "$choice" in
+            "---"|"(keine .org-Dateien)") continue ;;
+            ".. Zurück") break ;;
+            *)
+                local fname="${choice%% <span*}" fpath="$proj_dir/$fname"
+                if [[ $code -eq 10 ]]; then
+                    rm "$fpath" 2>/dev/null && notify "Gelöscht" "$fname"
+                else
+                    open_in_editor "$fpath"
+                    return 1
+                fi
+                ;;
+        esac
+    done
+}
+
+rofi_projects() {
+    while true; do
+        local menu="" projects=()
+        for dir in "$PROJECTS_DIR"/*/; do
+            [[ -d "$dir" ]] || continue
+            local name=$(basename "$dir")
+            local file_count=$(find "$dir" -maxdepth 1 -name "*.org" 2>/dev/null | wc -l)
+            projects+=("$name")
+            menu+="$name <span color='#78a9ff'>($file_count Dateien)</span>"$'\n'
+        done
+
+        [[ ${#projects[@]} -eq 0 ]] && menu="(keine Projekte)"$'\n'
+        menu+="---"$'\n'"+ Neues Projekt"
+
+        local choice code
+        choice=$(printf '%s' "$menu" | rofi_menu "Projekte" \
+            -mesg "Enter: Öffnen | Alt+d: Löschen | Alt+a: Neu" \
+            -kb-custom-1 "Alt+d" -kb-custom-2 "Alt+a")
+        code=$?
+        [[ $code -eq 1 ]] && break
+
+        if [[ $code -eq 11 || "$choice" == "+ Neues Projekt" ]]; then
+            local new=$(echo "" | rofi_menu "Projektname")
+            [[ -n "$new" ]] && project_create "$new"
+            continue
+        fi
+
+        case "$choice" in
+            "---"|"(keine Projekte)") continue ;;
+            *)
+                local proj_name="${choice%% <span*}"
+                if [[ $code -eq 10 ]]; then
+                    project_delete "$proj_name"
+                else
+                    rofi_project_files "$proj_name" || return 1
+                fi
+                ;;
+        esac
+    done
+}
+
+rofi_search() {
+    local term=$(echo "" | rofi_menu "Suche (Inbox, Projekte, Denote)")
+    [[ -z "$term" ]] && return
+
+    local results="" matched_files=() count=0
+    while IFS= read -r line; do
+        ((count++)); matched_files+=("$NOTES_FILE")
+        results+="$count. [inbox] $line"$'\n'
+    done < <(grep -i "$term" "$NOTES_FILE" 2>/dev/null)
+
+    while IFS= read -r -d '' f; do
+        local pname=$(basename "$(dirname "$f")") fname=$(basename "$f" .org)
+        while IFS= read -r line; do
+            ((count++)); matched_files+=("$f")
+            results+="$count. [$pname/$fname] $line"$'\n'
+        done < <(grep -i "$term" "$f" 2>/dev/null)
+    done < <(find "$PROJECTS_DIR" -name "*.org" -print0 2>/dev/null)
+
+    while IFS= read -r -d '' f; do
+        local ztitle=$(denote_parse_title "$f")
+        while IFS= read -r line; do
+            ((count++)); matched_files+=("$f")
+            results+="$count. [denote: $ztitle] $line"$'\n'
+        done < <(grep -i "$term" "$f" 2>/dev/null)
+    done < <(find "$DENOTE_DIR" -name "*.org" -print0 2>/dev/null)
+
+    [[ $count -eq 0 ]] && { printf 'Keine Treffer für "%s"\n' "$term" | rofi_menu "Suche (0)"; return; }
+
+    local sel=$(printf '%s' "$results" | rofi_menu "Treffer ($count)" -mesg "Enter: Datei öffnen | Esc: Zurück")
+    if [[ "$sel" =~ ^([0-9]+)\. ]]; then
+        local target="${matched_files[$((BASH_REMATCH[1]-1))]}"
+        [[ -f "$target" ]] && open_in_editor "$target"
+    fi
+}
+
+rofi_main() {
+    command -v rofi &>/dev/null || { echo "rofi nicht gefunden"; return 1; }
+    while true; do
+        local note_count=$(grep -c '^\[' "$NOTES_FILE" 2>/dev/null) || note_count=0
+        local proj_count=0 denote_count=0
+        while IFS= read -r -d '' _; do ((proj_count++)); done < <(find "$PROJECTS_DIR" -mindepth 1 -maxdepth 1 -type d -print0 2>/dev/null)
+        while IFS= read -r -d '' _; do ((denote_count++)); done < <(find "$DENOTE_DIR" -maxdepth 1 -name "*.org" -print0 2>/dev/null)
+
+        local menu="Denote Zettelkasten <span color='#78a9ff'>($denote_count)</span>"$'\n'
+        menu+="Inbox <span color='#78a9ff'>($note_count)</span>"$'\n'
+        menu+="Projekte <span color='#78a9ff'>($proj_count)</span>"$'\n'
+        menu+="Suche"$'\n'"---"$'\n'"+ Neuer Denote-Zettel"$'\n'"+ Quick Note (Inbox)"
+
+        local choice=$(printf '%s' "$menu" | rofi_menu "ZettelNotes")
+        [[ $? -eq 1 ]] && break
+
+        case "$choice" in
+            "---") continue ;;
+            "Denote Zettelkasten"*) rofi_denote || break ;;
+            "Inbox"*) rofi_notes || break ;;
+            "Projekte"*) rofi_projects || break ;;
+            "Suche") rofi_search ;;
+            "+ Neuer Denote-Zettel") rofi_denote_new_flow && break ;;
+            "+ Quick Note (Inbox)")
+                local new=$(echo "" | rofi_menu "Inbox-Notiz")
+                [[ -n "$new" ]] && note_add "$new"
+                ;;
+        esac
+    done
+}
+
+usage() {
+    cat <<EOT
+zettelnotes - Rofi-basierter Org-Mode-, Projekt- & Denote-Zettelkasten-Manager
+
+Verwendung: zettelnotes [Befehl] [Argumente]
+  (ohne Argumente)            Rofi-Hauptmenü starten
+  --quick, -q                 Quick-Note-Popup (Inbox)
+  --quick-clip, -qc           Quick-Note mit Zwischenablage
+  --denote-new, -dn           Neuen Denote-Zettel per Rofi anlegen
+  add <text>                  Inbox-Notiz hinzufügen
+  clip / list / rm <n> / edit / undo / search <term>
+  denote [new "Titel" [tags] | list [tag] | search <term>]
+  project [new <name> | <name> | <name> add <text> | rm <name>]
+EOT
+}
+
+init
+
+case "${1:-}" in
+    "") rofi_main ;;
+    --quick|-q) rofi_quick_add ;;
+    --quick-clip|-qc) rofi_quick_clip ;;
+    --denote-new|-dn) rofi_denote_new_flow ;;
+    add|a) shift; [[ -n "$*" ]] && note_add "$*" || { echo "Verwendung: zettelnotes add <text>"; exit 1; } ;;
+    clip|clipboard) note_add_clipboard ;;
+    list|ls|l) note_list ;;
+    rm|delete) note_delete "$2" ;;
+    edit|e) open_in_editor "$NOTES_FILE" ;;
+    undo|u) undo ;;
+    search|s) note_search "$2" ;;
+    denote|d)
+        shift
+        case "${1:-}" in
+            "") rofi_denote ;;
+            new|create|n)
+                shift
+                new_file=$(denote_create "$1" "${2:-}")
+                [[ -n "$new_file" ]] && { echo "Erstellt: $new_file"; open_in_editor "$new_file"; }
+                ;;
+            list|ls|l) denote_list "${2:-}" ;;
+            search|s) denote_search "$2" ;;
+            *) usage; exit 1 ;;
+        esac
+        ;;
+    project|p)
+        shift
+        case "${1:-}" in
+            "") project_list ;;
+            new|create) project_create "$2" ;;
+            rm|delete) project_delete "$2" ;;
+            *)
+                name="$1"; shift
+                if [[ "$1" == "add" ]]; then shift; project_add_note "$name" "$*"
+                elif [[ -n "$1" ]]; then project_add_note "$name" "$*"
+                else
+                    dir="$PROJECTS_DIR/$name"; file="$dir/notes.org"
+                    [[ ! -d "$dir" ]] && { mkdir -p "$dir"; write_org_scaffold "$file" "$name"; }
+                    open_in_editor "$file"
+                fi
+                ;;
+        esac
+        ;;
+    help|-h|--help) usage ;;
+    *) note_add "$*" ;;
+esac
