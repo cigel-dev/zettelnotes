@@ -1,0 +1,148 @@
+#+title:      ZettelNotes & ZettelTodo
+#+date:       [2026-12-16 Mi]
+#+filetags:   :emacs:linux:software:
+#+options:    toc:2 num:nil
+
+* Überblick
+ZettelNotes und ZettelTodo sind zwei kleine Rofi-Werkzeuge für einen Org-Mode- und Denote-Zettelkasten unter Linux. Sie erfassen Gedanken und Aufgaben per Tastendruck, ohne dass Emacs dafür offen sein muss, und schreiben ausschließlich in einfache Org-Dateien, die jederzeit auch von Hand oder in Emacs bearbeitet werden können.
+
+- *ZettelNotes* ist der Notiz- und Zettelkasten-Manager: Inbox für schnelle Einzeiler, Denote-Zettel mit Zeitstempel-ID und Schlagwörtern, Projekte mit eigenen Ordnern, Suche über alles.
+- *ZettelTodo* ist der Aufgaben-Manager: Aufgaben mit Fälligkeit und Erinnerung in einer Org-Datei, Quick-Add per Tastendruck, Erledigt- und Undo-Logik.
+
+Beide bleiben bewusst getrennte Skripte mit getrennten Einstiegen (z. B. =Mod+N= für Notizen, =Mod+T= für Aufgaben), gehören aber zu einem gemeinsamen Projekt. ZettelNotes kann Inbox-Notizen direkt an ZettelTodo übergeben.
+
+* Herkunft
+ZettelNotes ist ein Fork von *ButterNotes* von JustAGuyLinux (https://codeberg.org/justaguylinux/butternotes, GPL-2.0), ZettelTodo ein Fork von *ButterTodo*. Der Umbau auf Org-Mode und Denote ist so weit vom Original entfernt, dass der Upstream-Stand nicht mehr nachgezogen wird (Entscheidung vom 16.12.2026); das Original ist älter als die angepassten Skripte.
+
+* Voraussetzungen
+- Linux mit Bash, Rofi für die Menüs (CLI-Befehle gehen auch ohne)
+- Ein Editor, standardmäßig über =$EDITOR=; Emacs wird erkannt und direkt gestartet (kein Server/emacsclient nötig)
+- Optional: =wl-copy=/=wl-paste= (Wayland) oder =xclip=/=xsel= (X11) für die Zwischenablage, =notify-send= für Meldungen, =ripgrep= wird nicht benötigt
+
+* Installation
+#+begin_src shell
+git clone https://github.com/cigel-dev/zettelnotes.git ~/Projekte/zettelnotes
+cd ~/Projekte/zettelnotes
+./install.sh
+#+end_src
+
+Das Installationsskript kopiert =bin/zettelnotes= und =bin/zetteltodo= nach =~/.local/bin/= und die Rofi-Themes nach =~/.config/zettelnotes/= bzw. =~/.config/zetteltodo/=, ohne vorhandene Themes zu überschreiben. Alternativ von Hand:
+
+#+begin_src shell
+install -Dm755 bin/zettelnotes bin/zetteltodo -t ~/.local/bin/
+mkdir -p ~/.config/zettelnotes ~/.config/zetteltodo
+cp -n config/zettelnotes/*.rasi ~/.config/zettelnotes/
+cp -n config/zetteltodo/*.rasi ~/.config/zetteltodo/
+#+end_src
+
+* Datenbasis
+Alle Daten liegen als Org-Dateien unter =~/org/= (per Umgebungsvariable änderbar, siehe Konfiguration):
+
+| Datei/Ordner | Zweck |
+|--------------+-------|
+| =~/org/inbox.org= | Schnelle Einzeiler-Notizen mit Zeitstempel (Inbox) |
+| =~/org/denote/= | Denote-Zettel im Format =YYYYMMDDTHHMMSS--titel__tags.org= |
+| =~/org/projects/= | Projekte, je Ordner mit =notes.org= |
+| =~/org/todo.org= | Aufgaben für ZettelTodo |
+
+* ZettelNotes
+** Rofi-Oberfläche
+Ohne Argumente startet das Hauptmenü mit Denote-Zettelkasten, Inbox, Projekten, Aufgaben und Suche. In der Inbox lässt sich jede Notiz in einen Denote-Zettel umwandeln, an ZettelTodo übergeben, in ein Projekt verschieben, ersetzen, kopieren oder löschen. Im Denote-Browser filtern Kern-Schlagwörter die Zettel; Aktionen sind Öffnen, Follow-up-Todo, Denote-Link kopieren, Dateinamen kopieren und Löschen.
+
+** Denote-Zettel anlegen
+Neue Zettel bekommen eine Zeitstempel-ID, einen Slug aus dem Titel (Umlaute werden umgewandelt) und normalisierte, alphabetisch sortierte Schlagwörter. Die Kern-Schlagwörter werden per Rofi-Mehrfachauswahl angeboten und müssen mit =denote-known-keywords= in der Emacs-Konfiguration übereinstimmen. Stand 16.12.2026 sind es 16: alltag, anleitung, emacs, kategorie, kreativ, linux, medizin, niri, projekt, psychologie, referenz, reflexion, software, spiele, system, windows.
+
+** Befehle
+#+begin_example
+zettelnotes                     Rofi-Hauptmenü starten
+zettelnotes --quick, -q         Quick-Note-Popup (Inbox)
+zettelnotes --quick-clip, -qc   Quick-Note mit Zwischenablage
+zettelnotes --denote-new, -dn   Neuen Denote-Zettel per Rofi anlegen
+zettelnotes add <text>          Inbox-Notiz hinzufügen
+zettelnotes clip                Zwischenablage in die Inbox
+zettelnotes list                Inbox-Notizen auflisten
+zettelnotes rm <n>              Inbox-Notiz n löschen
+zettelnotes edit                inbox.org im Editor öffnen
+zettelnotes undo                Letzte Inbox-Änderung rückgängig
+zettelnotes search <begriff>    In der Inbox suchen
+zettelnotes denote              Denote-Browser (Rofi)
+zettelnotes denote new "Titel" [tags]
+zettelnotes denote list [tag]
+zettelnotes denote search <begriff>
+zettelnotes project             Projekt-Browser (Rofi)
+zettelnotes project new <name>
+zettelnotes project <name> add <text>
+zettelnotes project rm <name>
+#+end_example
+
+* ZettelTodo
+** Rofi-Oberfläche
+Ohne Argumente startet die Aufgabenliste; Quick-Add legt per Tastendruck eine Aufgabe an. Aufgaben können Fälligkeit und Erinnerung tragen, erledigte Aufgaben werden durchgestrichen und ans Ende verschoben, Undo macht die letzte Aktion rückgängig.
+
+** Befehle
+#+begin_example
+zetteltodo                      Rofi-Oberfläche starten
+zetteltodo --quick, -q          Quick-Add-Popup
+zetteltodo add <aufgabe> [--due <datum>]
+zetteltodo list                 Alle Aufgaben auflisten
+zetteltodo done <n>             Aufgabe n erledigen
+zetteltodo delete <n>           Aufgabe n löschen
+zetteltodo clear                Erledigte Aufgaben entfernen
+zetteltodo undo                 Letzte Aktion rückgängig
+zetteltodo edit                 todo.org im Editor öffnen
+zetteltodo check [all|today|overdue]
+zetteltodo due <n> [zeit]       Fälligkeit setzen/ändern (oder clear)
+zetteltodo remind <n> <zeit>    Erinnerung setzen (oder clear)
+#+end_example
+
+* Konfiguration
+Über Umgebungsvariablen, alte Butter-Variablen werden als Fallback weiter gelesen:
+
+| Variable | Zweck | Standard |
+|----------+-------+----------|
+| =ZETTELNOTES_ORG_DIR= | Org-Basisordner | =~/org= |
+| =ZETTELNOTES_DENOTE_DIR= | Denote-Ordner | =~/org/denote= |
+| =ZETTELNOTES_TODO_FILE= | Aufgaben-Datei | =~/org/todo.org= |
+| =ZETTELNOTES_THEME= / =ZETTELNOTES_QUICK_THEME= | Rofi-Themes | =~/.config/zettelnotes/= |
+| =ZETTELNOTES_EDITOR= | Editor | =$EDITOR= |
+
+* Beispiel: Niri-Keybinds
+#+begin_src kdl
+Mod+N       { spawn "/home/soso/.local/bin/zettelnotes" "--quick"; }
+Mod+Shift+N { spawn "/home/soso/.local/bin/zettelnotes"; }
+Mod+T       { spawn "/home/soso/.local/bin/zetteltodo" "--quick"; }
+Mod+Shift+T { spawn "/home/soso/.local/bin/zetteltodo"; }
+#+end_src
+
+* Projektstruktur
+#+begin_example
+zettelnotes/
+├── README.org          Diese Datei
+├── LICENSE             GPL-2.0
+├── install.sh          Installation nach ~/.local/bin und ~/.config
+├── bin/
+│   ├── zettelnotes     Notiz- und Denote-Manager
+│   └── zetteltodo      Aufgaben-Manager
+├── config/
+│   ├── zettelnotes/    Rofi-Themes (theme.rasi, quick.rasi)
+│   └── zetteltodo/     Rofi-Themes (theme.rasi, quick.rasi)
+└── docs/
+    └── entscheidungen.org  Projektentscheidungen und offene Punkte
+#+end_example
+
+* Entscheidungen
+- *Getrennte Skripte, ein Projekt* (16.12.2026): ZettelNotes und ZettelTodo werden nicht zu einem Skript zusammengelegt; die getrennten Einstiege bleiben. Gemeinsame Bausteine (Rofi-Menü, Notify, Clipboard, Editor-Öffnung) können später in eine gemeinsame Datei ausgelagert werden.
+- *Kein Upstream-Nachzug* (16.12.2026): Das ButterNotes-Original ist älter als der Fork; der Umbau auf Denote/Org ist zu weit entfernt, als dass sich ein Merge lohnen würde.
+- *butter-triage geht in ZettelNotes auf* (16.12.2026, offen): Die Inbox-Triage wird ein Modus in ZettelNotes (z. B. =zettelnotes triage= auf =Mod+Alt+N=), danach wird =butter-triage= stillgelegt.
+
+* Offene Punkte
+- Löschen sicherer machen: Papierkorb statt =rm=, Rückfrage bei Projekten
+- Pfad-Eingaben prüfen: Schrägstriche und =..= in Projekt- und Dateinamen ablehnen
+- Suche wörtlich statt als regulärer Ausdruck (=grep -iF=)
+- butter-triage als Modus in ZettelNotes aufnehmen und stilllegen
+
+* Tests
+=tests/test.sh= prüft Syntax, ShellCheck-Fehler und ZettelTodo (add/list/done) in einem Temp-Ordner.
+
+* Lizenz
+GPL-2.0, siehe =LICENSE=. ZettelNotes basiert auf ButterNotes und ZettelTodo auf ButterTodo von JustAGuyLinux (https://codeberg.org/justaguylinux/butternotes).

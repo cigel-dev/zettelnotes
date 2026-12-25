@@ -1,0 +1,31 @@
+#+title: Projekt: ZettelNotes & ZettelTodo
+#+date: [2026-12-01 Di]
+
+* Wissensbasis (Denote)
+- Konzept & Feature-Ideen: [[denote:20261201T015843][Projekt: ZettelNotes (ButterNotes-Fork)]]
+- Integration & Spickzettel: [[denote:20261130T134006][ZettelNotes & ZettelTodo mit Org-Mode Integration]]
+
+* Repositories & Architektur
+- *ZettelNotes:* [[https://github.com/cigel-dev/zettelnotes][cigel-dev/zettelnotes]] (lokal: =~/Projekte/zettelnotes=, Binary: =~/.local/bin/zettelnotes=)
+- *ZettelTodo:* [[https://github.com/cigel-dev/zetteltodo][cigel-dev/zetteltodo]] (lokal: =~/Projekte/zetteltodo=, Binary: =~/.local/bin/zetteltodo=)
+- *Datenbasis:* =~/org/inbox.org=, =~/org/projects/=, =~/org/denote/=, =~/org/todo.org=
+- *Kern-Schlagwörter (16, Stand 16.12.2026):* =alltag=, =anleitung=, =emacs=, =kategorie=, =kreativ=, =linux=, =medizin=, =niri=, =projekt=, =psychologie=, =referenz=, =reflexion=, =software=, =spiele=, =system=, =windows= (synchron mit =denote-known-keywords= in =~/.config/emacs/config.org= und =DENOTE_CORE_TAGS= in =~/.local/bin/zettelnotes=)
+
+* Meilensteine & Aufgaben
+** DONE Original-Repo von ButterNotes auf GitHub forken und lokal klonen
+   CLOSED: [2026-12-03 Do 22:00]
+** DONE Bestehendes Bash-Skript (~/.local/bin/butternotes) analysieren (Rofi-Menüs, Dateipfade, Config)
+   CLOSED: [2026-12-03 Do 22:00]
+** DONE Denote-Dateinamen-Generator (YYYYMMDDTHHMMSS--slug__tags.org) + Org-Header-Template bauen
+   CLOSED: [2026-12-03 Do 22:05]
+** DONE Rofi-Multi-Select für Kern-Schlagwörter, Tag-Filter & ZettelTodo-Kopplung integrieren
+   CLOSED: [2026-12-03 Do 22:10]
+** DONE ButterTodo als ZettelTodo auf Org-Mode (~/org/todo.org) umstellen und auf GitHub pushen
+   CLOSED: [2026-12-03 Do 22:10]
+** DONE Niri-Keybinds in =~/.config/niri/niri.org= für =zettelnotes= (=Mod+N=) und =zetteltodo= (=Mod+T=) eintragen
+   CLOSED: [2026-12-10 Do 09:32]
+** DONE =ZETTELNOTES_EDITOR= in der Shell-/Session-Umgebung hinterlegen (=emacs= statt =emacsclient=)
+   CLOSED: [2026-12-10 Do 09:32]
+** DONE Kern-Schlagwörter auf 16 aktualisiert (emacs, niri, system neu; technik und zettel entfernt)
+   CLOSED: [2026-12-16 Mi 22:10]
+** TODO Optional: =zetteltodo-check.timer= (=systemctl --user enable --now zetteltodo-check.timer=) aktivieren
