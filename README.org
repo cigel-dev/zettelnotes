@@ -3,6 +3,14 @@
 #+filetags:   :emacs:linux:software:
 #+options:    toc:2 num:nil
 
+* Aktueller Fehlerstand 31.12.2026
+Projekt in Arbeit, PROG. Bekannte Fehler und Altlasten:
+- Pfade =~/org/inbox.org= und =~/org/todo.org= veraltet, aktuell Capture Repo =~/org/capture/inbox.org= und =~/org/capture/todo.org=. Quick Note und ZettelTodo schreiben sonst falsche Datei.
+- Editor Fallback =nvim=, Emacs nur über =$EDITOR= erkannt.
+- Butter Reste Variablen =BUTTER_DIR=, =BUTTER_EDITOR=, Theme Fallback =~/.config/butternotes=.
+- Tests nur ZettelTodo add/list/done, kein ZettelNotes Denote, Inbox oder Project Test.
+- Offen Löschen Papierkorb, Pfadprüfung, Suche =grep -iF=, butter-triage Modus.
+
 * Überblick
 ZettelNotes und ZettelTodo sind zwei kleine Rofi-Werkzeuge für einen Org-Mode- und Denote-Zettelkasten unter Linux. Sie erfassen Gedanken und Aufgaben per Tastendruck, ohne dass Emacs dafür offen sein muss, und schreiben ausschließlich in einfache Org-Dateien, die jederzeit auch von Hand oder in Emacs bearbeitet werden können.
 
